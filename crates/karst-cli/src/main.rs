@@ -31,6 +31,31 @@ enum Cmd {
     Validate(ValidateArgs),
     /// Train a random forest on labelled examples from `validate`.
     Train(TrainArgs),
+    /// Cross-validate a random forest on an external attribute table (CSV),
+    /// e.g. a published sinkhole dataset, to compare with reported results.
+    Benchmark(BenchmarkArgs),
+}
+
+#[derive(Args)]
+struct BenchmarkArgs {
+    /// CSV with a header row; all columns numeric.
+    table: PathBuf,
+    /// Name of the 0/1 label column.
+    #[arg(long)]
+    label: String,
+    /// Columns to ignore (ids and the like). Repeatable.
+    #[arg(long)]
+    drop: Vec<String>,
+    #[arg(long, default_value_t = 5)]
+    folds: usize,
+    /// Spatial block size in metres; used only when the table has e_m and n_m columns.
+    #[arg(long, default_value_t = 2000.0)]
+    block_m: f64,
+    #[arg(long, default_value_t = 42)]
+    seed: u64,
+    /// Write the CV report here as JSON.
+    #[arg(short, long)]
+    out: Option<PathBuf>,
 }
 
 #[derive(Args)]
@@ -148,6 +173,7 @@ fn main() -> Result<()> {
         Cmd::Detect(a) => run_detect(a),
         Cmd::Validate(a) => run_validate(a),
         Cmd::Train(a) => run_train(a),
+        Cmd::Benchmark(a) => run_benchmark(a),
     }
 }
 
@@ -279,5 +305,40 @@ fn run_train(a: TrainArgs) -> Result<()> {
         a.out.with_extension("cv.json"),
         serde_json::to_string_pretty(&cv)?,
     )?;
+    Ok(())
+}
+
+fn run_benchmark(a: BenchmarkArgs) -> Result<()> {
+    let (names, ex) = model::read_table(&a.table, &a.label, &a.drop)?;
+    let spatial = ex.iter().all(|e| e.e_m.is_finite() && e.n_m.is_finite());
+    let t0 = Instant::now();
+    let cv = if spatial {
+        model::cross_validate_named(&ex, &names, a.folds, a.block_m)?
+    } else {
+        model::cross_validate_random(&ex, &names, a.folds, a.seed)?
+    };
+    eprintln!(
+        "{} examples ({} positive), {} features. {} {}-fold CV: ROC AUC {:.3}, AP {:.3}, \
+         best F1 {:.3} (precision {:.3}, recall {:.3} at p >= {:.3}) in {:.0} s",
+        cv.n_examples,
+        cv.n_positive,
+        names.len(),
+        if spatial {
+            "Spatial-block"
+        } else {
+            "Stratified random"
+        },
+        cv.folds,
+        cv.roc_auc,
+        cv.average_precision,
+        cv.best_f1.f1,
+        cv.best_f1.precision,
+        cv.best_f1.recall,
+        cv.best_f1.threshold,
+        t0.elapsed().as_secs_f64()
+    );
+    if let Some(out) = &a.out {
+        std::fs::write(out, serde_json::to_string_pretty(&cv)?)?;
+    }
     Ok(())
 }

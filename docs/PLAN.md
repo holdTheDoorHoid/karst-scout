@@ -18,7 +18,7 @@ so the cave score is a ranking validated against public records.
 | Validation: precision, recall, F1/F2, ROC AUC, AP | Done, needs reference data |
 | Random forest with spatial-block CV | Done, needs labels |
 | Validate on KGS LiDAR sinkholes in 3-5 KY counties | Blocked: `kgs.uky.edu` not reachable from the build environment |
-| Benchmark against Zhu et al. 2020 (AUC 0.95, F1 0.78) | After validation |
+| Benchmark against Zhu et al. 2020 (AUC 0.95, F1 0.78) | Classifier done on the paper's own attribute table: AUC 0.94, F1 0.77 (see VALIDATION.md). Full pipeline benchmark waits on KGS labels |
 | County hold-out test, then a second region (TN, 3DEP 1 m) | Next |
 
 ## Stage 2: cave entrance likelihood

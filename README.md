@@ -54,6 +54,9 @@ cargo build --release
 # Train on labelled examples from one or more validation runs, then use the model
 ./target/release/karst train out/val/examples.csv -o out/sinkhole.model.json
 ./target/release/karst detect data/ky/*.tif --model out/sinkhole.model.json -o out/scored
+
+# Cross-validate the classifier on any labelled attribute table (see docs/VALIDATION.md)
+./target/release/karst benchmark table.csv --label IsSinkhole --drop ID
 ```
 
 Outputs: `candidates.geojson` (points at each depression's deepest cell, all
