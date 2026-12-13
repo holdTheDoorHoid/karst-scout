@@ -1,0 +1,24 @@
+/target
+# Data and results never go in git: DEM tiles, reference layers and, above all,
+# candidate locations (possible cave entrances are sensitive). Keep them under
+# data/ and out/ or outside the repository.
+/data/
+/out/
+*.tif
+*.tiff
+*.laz
+*.las
+*.copc.laz
+*.gpkg
+*.geojson
+*.kml
+*.kmz
+*.gpx
+*.shp
+*.shx
+*.dbf
+*.prj
+candidates*.csv
+examples*.csv
+*.model.json
+!crates/**/tests/fixtures/*.geojson
