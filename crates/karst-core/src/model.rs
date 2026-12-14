@@ -143,6 +143,18 @@ pub fn cross_validate_named(
     cross_validate_folds(ex, names, folds, &assign, block_m)
 }
 
+/// Group cross-validation: `group[i]` is the fold of example `i` (for example
+/// one fold per study area, so each area is predicted by a model that never
+/// saw it). The strictest spatial test when areas are far apart.
+pub fn cross_validate_groups(ex: &[Example], group: &[usize]) -> Result<CvReport> {
+    if group.len() != ex.len() {
+        bail!("one group per example needed");
+    }
+    let names: Vec<String> = FEATURE_NAMES.iter().map(|s| s.to_string()).collect();
+    let folds = group.iter().max().map_or(0, |m| m + 1);
+    cross_validate_folds(ex, &names, folds, group, f64::NAN)
+}
+
 /// Stratified random k-fold cross-validation, for tables without positions.
 /// Optimistic next to spatial blocks, because neighbouring depressions share
 /// terrain; use it only to compare with published random-split results.

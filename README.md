@@ -48,10 +48,14 @@ cargo build --release
 # Find and score depressions; --rasters also writes depth, label and DEM GeoTIFFs
 ./target/release/karst detect data/ky/*.tif -o out/plain --rasters
 
+# KGS LiDAR-mapped sinkholes for the same area (widen the box to cover whole tiles)
+./target/release/karst fetch-kgs --bbox=-86.02,37.05,-85.93,37.13 -o data/kgs_sinkholes.geojson
+
 # Compare with known sinkholes (WGS84 GeoJSON points or polygons)
 ./target/release/karst validate data/ky/*.tif --reference data/kgs_sinkholes.geojson -o out/val
 
 # Train on labelled examples from one or more validation runs, then use the model
+# (--by-file holds out one examples file, i.e. one area, at a time)
 ./target/release/karst train out/val/examples.csv -o out/sinkhole.model.json
 ./target/release/karst detect data/ky/*.tif --model out/sinkhole.model.json -o out/scored
 

@@ -151,7 +151,16 @@ pub fn read_geotiff(path: &Path) -> Result<ReadResult> {
         }
     });
 
-    let data: Vec<f32> = match dec.read_image()? {
+    let image = match dec.read_image() {
+        Ok(img) => img,
+        // Some KyFromAbove LZW tiles end a chunk without the LZW end code. GDAL
+        // accepts them; the tiff crate does not, so decode those chunks here.
+        Err(e) if e.to_string().contains("lzw") => {
+            DecodingResult::F32(read_tiled_lzw_f32(&mut dec, path, w, h)?)
+        }
+        Err(e) => return Err(e.into()),
+    };
+    let data: Vec<f32> = match image {
         DecodingResult::F32(v) => v,
         DecodingResult::F64(v) => v.into_iter().map(|x| x as f32).collect(),
         DecodingResult::I16(v) => v.into_iter().map(|x| x as f32).collect(),
@@ -191,6 +200,87 @@ pub fn read_geotiff(path: &Path) -> Result<ReadResult> {
     };
     raster.nodata_to_nan();
     Ok(ReadResult { raster, z_unit_m })
+}
+
+/// Decode a tiled, LZW-compressed, single-band float32 TIFF chunk by chunk,
+/// accepting chunks that stop without an end code (as libtiff does).
+fn read_tiled_lzw_f32<R: std::io::Read + std::io::Seek>(
+    dec: &mut Decoder<R>,
+    path: &Path,
+    w: u32,
+    h: u32,
+) -> Result<Vec<f32>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let tag_u64 = |dec: &mut Decoder<R>, t: Tag| -> Result<Vec<u64>> {
+        Ok(dec
+            .find_tag(t)?
+            .ok_or_else(|| anyhow!("{}: missing {t:?}", path.display()))?
+            .into_u64_vec()?)
+    };
+    let tw = tag_u64(dec, Tag::TileWidth)?[0] as usize;
+    let th = tag_u64(dec, Tag::TileLength)?[0] as usize;
+    let offsets = tag_u64(dec, Tag::TileOffsets)?;
+    let counts = tag_u64(dec, Tag::TileByteCounts)?;
+    let predictor = dec
+        .find_tag(Tag::Predictor)?
+        .map(|v| v.into_u16())
+        .transpose()?
+        .unwrap_or(1);
+    let bits = tag_u64(dec, Tag::BitsPerSample)?[0];
+    if predictor != 1 || bits != 32 {
+        bail!(
+            "{}: LZW fallback handles float32 without predictor only (predictor {predictor}, {bits} bits)",
+            path.display()
+        );
+    }
+    let little = matches!(dec.byte_order(), tiff::tags::ByteOrder::LittleEndian);
+    let (w, h) = (w as usize, h as usize);
+    let across = w.div_ceil(tw);
+    if offsets.len() < across * h.div_ceil(th) || counts.len() != offsets.len() {
+        bail!(
+            "{}: tile tables do not match the image size",
+            path.display()
+        );
+    }
+    let mut file = File::open(path)?;
+    let mut out = vec![f32::NAN; w * h];
+    let mut raw = Vec::new();
+    let mut buf = vec![0u8; tw * th * 4];
+    for (i, (&off, &n)) in offsets.iter().zip(&counts).enumerate() {
+        let (tx, ty) = (i % across, i / across);
+        if ty * th >= h {
+            break;
+        }
+        raw.resize(n as usize, 0);
+        file.seek(SeekFrom::Start(off))?;
+        file.read_exact(&mut raw)?;
+        let mut lzw =
+            weezl::decode::Configuration::with_tiff_size_switch(weezl::BitOrder::Msb, 8).build();
+        let (mut inp, mut filled) = (&raw[..], 0);
+        while filled < buf.len() {
+            let r = lzw.decode_bytes(inp, &mut buf[filled..]);
+            inp = &inp[r.consumed_in..];
+            filled += r.consumed_out;
+            match r.status {
+                Ok(weezl::LzwStatus::Ok) => {}
+                Ok(_) => break,
+                Err(e) => bail!("{}: LZW error in tile {i}: {e}", path.display()),
+            }
+        }
+        buf[filled..].fill(0);
+        for r in 0..th.min(h - ty * th) {
+            for c in 0..tw.min(w - tx * tw) {
+                let k = (r * tw + c) * 4;
+                let b = [buf[k], buf[k + 1], buf[k + 2], buf[k + 3]];
+                out[(ty * th + r) * w + tx * tw + c] = if little {
+                    f32::from_le_bytes(b)
+                } else {
+                    f32::from_be_bytes(b)
+                };
+            }
+        }
+    }
+    Ok(out)
 }
 
 fn write_geo_tags<W: std::io::Write + std::io::Seek, C: colortype::ColorType>(

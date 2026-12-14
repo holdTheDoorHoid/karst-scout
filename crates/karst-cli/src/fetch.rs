@@ -142,3 +142,59 @@ pub fn fetch_ky(bbox: [f64; 4], phase: u8, out: &Path, max_tiles: usize) -> Resu
     }
     Ok(paths)
 }
+
+const KGS_SINKHOLES: &str =
+    "https://kgs.uky.edu/arcgis/rest/services/KYWater/LiDAR_Sinkholes/MapServer/0/query";
+
+/// Download Kentucky Geological Survey LiDAR sinkhole polygons intersecting a
+/// lon/lat box as one WGS84 GeoJSON FeatureCollection (paged, 2,000 per request).
+pub fn fetch_kgs_sinkholes(bbox: [f64; 4], dest: &Path) -> Result<usize> {
+    let agent = agent();
+    let geometry = format!("{},{},{},{}", bbox[0], bbox[1], bbox[2], bbox[3]);
+    let page = 2000;
+    let mut features: Vec<serde_json::Value> = Vec::new();
+    loop {
+        let offset = features.len().to_string();
+        let mut resp = agent
+            .get(KGS_SINKHOLES)
+            .query("where", "1=1")
+            .query("geometry", &geometry)
+            .query("geometryType", "esriGeometryEnvelope")
+            .query("inSR", "4326")
+            .query("spatialRel", "esriSpatialRelIntersects")
+            .query("outFields", "SinkholeID,County,Area_sqft,Method,Field_Veri")
+            .query("outSR", "4326")
+            .query("orderByFields", "OBJECTID")
+            .query("resultOffset", &offset)
+            .query("resultRecordCount", page.to_string())
+            .query("f", "geojson")
+            .call()
+            .context("querying the KGS LiDAR Sinkholes service")?;
+        let v: serde_json::Value =
+            serde_json::from_reader(resp.body_mut().with_config().limit(500_000_000).reader())?;
+        if let Some(err) = v.get("error") {
+            bail!("KGS service error: {err}");
+        }
+        let batch = v["features"]
+            .as_array()
+            .context("KGS response has no features")?
+            .clone();
+        let n = batch.len();
+        features.extend(batch);
+        let more = v["exceededTransferLimit"].as_bool().unwrap_or(false)
+            || v["properties"]["exceededTransferLimit"]
+                .as_bool()
+                .unwrap_or(false);
+        eprintln!("{} sinkholes so far", features.len());
+        if n == 0 || (!more && n < page) {
+            break;
+        }
+    }
+    if let Some(dir) = dest.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let n = features.len();
+    let fc = serde_json::json!({ "type": "FeatureCollection", "features": features });
+    std::fs::write(dest, serde_json::to_vec(&fc)?)?;
+    Ok(n)
+}
