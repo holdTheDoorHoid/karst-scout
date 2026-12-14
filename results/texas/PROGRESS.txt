@@ -1,1 +1,9 @@
-2026-12-14T23:55:37Z 145 of 147 jobs done
+2026-12-14T23:58:07Z complete: 147 of 147 jobs done
+
+Open texas-cave-map.html in a browser (download it; it is self-contained).
+
+Check against OpenStreetMap cave entrances within 5 km of any candidate (about 10 candidates per km2, so chance alone puts about 8% within 50 m):
+120417 candidates; 74 known caves near the scored area
+within 50 m of a candidate: 12 of 74; median rank of those: 14%
+within 100 m of a candidate: 16 of 74; median rank of those: 14%
+within 250 m of a candidate: 40 of 74; median rank of those: 32%
