@@ -48,3 +48,11 @@ done; wait
 
 Finished jobs are skipped. Each worker needs about 2.5 GB of memory; a 10 km
 job takes roughly 6 CPU-minutes plus the download (100-300 MB per tile).
+
+## First check (31 tiles, 2026-12-14)
+
+Of the 51 OpenStreetMap cave entrances, 13 fall in the finished tiles, all in
+the Florida Caverns State Park area (Jackson County). Scored by the best 30 m
+bin at each entrance, 9 of the 13 are in the top 2% of all scored bins
+(98th-99.5th percentile) and the other 4 sit at the 68th-76th. These caves are
+clustered in one park, so this is a single-site check, not a validation.
