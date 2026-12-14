@@ -108,7 +108,7 @@ pub fn downsample(dem: &Raster<f32>, f: usize) -> Raster<f32> {
 }
 
 /// Box mean of radius `r` cells via summed-area tables, ignoring NaN.
-fn box_mean(z: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
+pub fn box_mean(z: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     let mut s = vec![0f64; (w + 1) * (h + 1)];
     let mut n = vec![0u32; (w + 1) * (h + 1)];
     for row in 0..h {
@@ -141,7 +141,7 @@ fn box_mean(z: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
 }
 
 /// Separable box max (or min, with `max = false`) of radius `r` cells, ignoring NaN.
-fn box_extreme(z: &[f32], w: usize, h: usize, r: usize, max: bool) -> Vec<f32> {
+pub fn box_extreme(z: &[f32], w: usize, h: usize, r: usize, max: bool) -> Vec<f32> {
     let pick = |a: f32, b: f32| {
         if a.is_nan() {
             b
@@ -272,7 +272,7 @@ fn flow_accumulation(z: &[f32], w: usize, h: usize) -> Vec<f32> {
 }
 
 /// Approximate Euclidean distance (cells) to the nearest `true` cell, two-pass chamfer.
-fn distance_to(mask: &[bool], w: usize, h: usize) -> Vec<f32> {
+pub fn distance_to(mask: &[bool], w: usize, h: usize) -> Vec<f32> {
     let big = 1e9f32;
     let mut d: Vec<f32> = mask.iter().map(|m| if *m { 0.0 } else { big }).collect();
     let (a, b) = (1.0f32, std::f32::consts::SQRT_2);

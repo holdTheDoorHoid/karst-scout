@@ -157,23 +157,153 @@ impl PointContext {
 /// A DEM tile prepared for sampling: features on a downsampled grid.
 pub struct Tile {
     pub name: String,
+    pub has_pc: bool,
+    pub has_geo: bool,
     pub dem: Raster<f32>,
     pub stack: FeatureStack,
     unit_m: f64,
 }
 
+/// Where point-cloud features come from: KyFromAbove COPC tiles matching
+/// each DEM tile's name, with computed layers cached on disk.
+pub struct PcSource {
+    pub cache_dir: PathBuf,
+}
+
+impl PcSource {
+    /// Point-cloud layers for a DEM tile named like
+    /// `N077E231_2023_DEM_Phase2_cog.tif`, from cache or by downloading
+    /// `N077E231_LAS_Phase2.copc.laz` and binning it onto `dem`.
+    fn layers(&self, name: &str, dem: &Raster<f32>) -> Result<Vec<Vec<f32>>> {
+        use karst_core::geotiff::{read_geotiff, write_f32};
+        use karst_core::pointcloud::{self, PC_FEATURES};
+        let stem = name.split('.').next().unwrap_or(name);
+        let dir = self.cache_dir.join(stem);
+        let files: Vec<PathBuf> = PC_FEATURES
+            .iter()
+            .map(|f| dir.join(format!("{f}.tif")))
+            .collect();
+        if files.iter().all(|f| f.exists()) {
+            return files
+                .iter()
+                .map(|f| {
+                    let r = read_geotiff(f)?.raster;
+                    if r.width != dem.width || r.height != dem.height {
+                        bail!("{} does not match its DEM grid", f.display());
+                    }
+                    Ok(r.data)
+                })
+                .collect();
+        }
+        let tile_id = name.get(..8).context("unexpected tile name")?;
+        let phase = name
+            .split('_')
+            .find(|p| p.starts_with("Phase"))
+            .context("tile name has no phase")?;
+        let url = format!(
+            "https://kyfromabove.s3.us-west-2.amazonaws.com/elevation/PointCloud/{phase}/{tile_id}_LAS_{phase}.copc.laz"
+        );
+        std::fs::create_dir_all(&dir)?;
+        let laz = dir.join("points.copc.laz");
+        crate::fetch::download_url(&url, &laz)?;
+        let z_to_m = dem.georef.xy_unit_m;
+        let layers = pointcloud::features(&laz, dem, z_to_m, 1.0);
+        let _ = std::fs::remove_file(&laz);
+        let layers = layers?;
+        for (f, data) in files.iter().zip(&layers) {
+            let r = Raster {
+                data: data.iter().map(|v| (v * 100.0).round() / 100.0).collect(),
+                ..dem.clone_header()
+            };
+            write_f32(f, &r)?;
+        }
+        Ok(layers)
+    }
+}
+
+/// Bedrock lithology for Kentucky tiles from the KGS 1:24,000 map, cached
+/// per tile as GeoJSON in the tile's CRS.
+pub struct GeoSource {
+    pub cache_dir: PathBuf,
+}
+
+impl GeoSource {
+    fn layers(&self, name: &str, dem: &Raster<f32>) -> Result<Vec<Vec<f32>>> {
+        use karst_core::geology::{self, ValuedPolygon};
+        let stem = name.split('.').next().unwrap_or(name);
+        let file = self.cache_dir.join(format!("{stem}.litho.geojson"));
+        let epsg = dem.georef.epsg.context("DEM has no EPSG code")?;
+        let v: Value = if file.exists() {
+            serde_json::from_slice(&std::fs::read(&file)?)?
+        } else {
+            let (w, h) = (dem.width as f64, dem.height as f64);
+            let gt = dem.gt;
+            let env = [
+                gt.origin_x,
+                gt.origin_y - h * gt.cell_y,
+                gt.origin_x + w * gt.cell_x,
+                gt.origin_y,
+            ];
+            let v = crate::fetch::fetch_ky_lithology(env, epsg)?;
+            std::fs::create_dir_all(&self.cache_dir)?;
+            std::fs::write(&file, serde_json::to_vec(&v)?)?;
+            v
+        };
+        let ring = |r: &Value| -> Vec<(f64, f64)> {
+            r.as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|p| Some((p[0].as_f64()?, p[1].as_f64()?)))
+                .collect()
+        };
+        let mut polys = Vec::new();
+        for f in v["features"].as_array().into_iter().flatten() {
+            let lith = f["properties"]["KLitho_txt_DOMINANT_LITHOLOGY"]
+                .as_str()
+                .unwrap_or("");
+            let value = geology::carbonate_weight(lith);
+            let g = &f["geometry"];
+            let parts: Vec<&Value> = match g["type"].as_str() {
+                Some("Polygon") => vec![&g["coordinates"]],
+                Some("MultiPolygon") => g["coordinates"].as_array().into_iter().flatten().collect(),
+                _ => continue,
+            };
+            for part in parts {
+                let rings = part.as_array().into_iter().flatten().map(ring).collect();
+                polys.push(ValuedPolygon { rings, value });
+            }
+        }
+        let carb = geology::rasterise(&polys, dem);
+        Ok(geology::features(&carb, dem))
+    }
+}
+
 impl Tile {
-    pub fn load(path: &Path, factor: usize) -> Result<Tile> {
+    pub fn load(
+        path: &Path,
+        factor: usize,
+        pc: Option<&PcSource>,
+        geo: Option<&GeoSource>,
+    ) -> Result<Tile> {
         let full = load_dem(&[path.to_path_buf()], None, None)?;
         let dem = entrance::downsample(&full, factor);
         drop(full);
         let filled = priority_flood_fill(&dem);
-        let stack = entrance::compute(&dem, &filled);
+        let mut stack = entrance::compute(&dem, &filled);
+        let name = path
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if let Some(pc) = pc {
+            stack.layers.extend(pc.layers(&name, &dem)?);
+        }
+        if let Some(geo) = geo {
+            stack.layers.extend(geo.layers(&name, &dem)?);
+        }
         Ok(Tile {
-            name: path
-                .file_name()
-                .map(|s| s.to_string_lossy().into_owned())
-                .unwrap_or_default(),
+            name,
+            has_pc: pc.is_some(),
+            has_geo: geo.is_some(),
             unit_m: dem.georef.xy_unit_m,
             dem,
             stack,
@@ -249,7 +379,20 @@ pub struct SampleParams {
 }
 
 /// Header of the samples CSV.
-pub fn sample_header() -> String {
+/// Names of all per-sample features, in row order.
+pub fn feature_names(with_pc: bool, with_geo: bool) -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = RASTER_FEATURES.to_vec();
+    if with_pc {
+        v.extend(karst_core::pointcloud::PC_FEATURES);
+    }
+    if with_geo {
+        v.extend(karst_core::geology::GEO_FEATURES);
+    }
+    v.extend(CONTEXT_FEATURES);
+    v
+}
+
+pub fn sample_header(with_pc: bool, with_geo: bool) -> String {
     let mut cols = vec![
         "tile".to_string(),
         "label".into(),
@@ -258,8 +401,11 @@ pub fn sample_header() -> String {
         "e_m".into(),
         "n_m".into(),
     ];
-    cols.extend(RASTER_FEATURES.iter().map(|s| s.to_string()));
-    cols.extend(CONTEXT_FEATURES.iter().map(|s| s.to_string()));
+    cols.extend(
+        feature_names(with_pc, with_geo)
+            .iter()
+            .map(|s| s.to_string()),
+    );
     cols.join(",")
 }
 
@@ -336,6 +482,13 @@ pub struct Samples {
     pub ex: Vec<Example>,
 }
 
+/// Number of feature columns in a samples CSV.
+pub fn sample_feature_count(path: &Path) -> Result<usize> {
+    let mut line = String::new();
+    BufReader::new(std::fs::File::open(path)?).read_line(&mut line)?;
+    Ok(line.trim().split(',').count().saturating_sub(6))
+}
+
 pub fn read_samples(path: &Path, keep: &[usize]) -> Result<Samples> {
     let r = BufReader::new(std::fs::File::open(path)?);
     let mut lines = r.lines();
@@ -343,6 +496,13 @@ pub fn read_samples(path: &Path, keep: &[usize]) -> Result<Samples> {
     let cols: Vec<&str> = header.split(',').collect();
     let first = 6;
     let all: Vec<String> = cols[first..].iter().map(|s| s.to_string()).collect();
+    if keep.iter().any(|&i| i >= all.len()) {
+        bail!(
+            "{} has {} feature columns, fewer than requested",
+            path.display(),
+            all.len()
+        );
+    }
     let names = keep.iter().map(|&i| all[i].clone()).collect();
     let (mut tiles, mut ex) = (Vec::new(), Vec::new());
     for line in lines {
@@ -410,11 +570,7 @@ pub fn rank_tile(
 ) -> Result<Vec<RankRow>> {
     let (w, h) = (tile.dem.width, tile.dem.height);
     let (gw, gh) = (w.div_ceil(stride), h.div_ceil(stride));
-    let all_names: Vec<&str> = RASTER_FEATURES
-        .iter()
-        .chain(CONTEXT_FEATURES.iter())
-        .copied()
-        .collect();
+    let all_names = feature_names(tile.has_pc, tile.has_geo);
     let mut valid = Vec::with_capacity(gw * gh);
     for gr in 0..gh {
         for gc in 0..gw {
@@ -562,6 +718,8 @@ pub struct CvParams {
     /// Named feature subsets (indices into the samples' feature columns); one
     /// model set is trained and scored per subset.
     pub feature_sets: Vec<(String, Vec<usize>)>,
+    pub pc: Option<PcSource>,
+    pub geo: Option<GeoSource>,
 }
 
 /// Spatial-block CV: fit one model per fold on the samples outside it, then
@@ -629,7 +787,7 @@ pub fn cross_validate(
         let Some(&k) = tile_fold.get(&name) else {
             continue;
         };
-        let tile = match Tile::load(path, p.factor) {
+        let tile = match Tile::load(path, p.factor, p.pc.as_ref(), p.geo.as_ref()) {
             Ok(t) => t,
             Err(e) => {
                 eprintln!("skipping {}: {e:#}", path.display());

@@ -1,0 +1,261 @@
+//! USGS 3DEP 1 m DEM tiles from the public `prd-tnm` bucket.
+//!
+//! Tiles live at `StagedProducts/Elevation/1m/Projects/<project>/TIFF/
+//! USGS_1M_<zone>_x<X>y<Y>_<project>.tif` (older ones `USGS_one_meter_...`):
+//! 10 km squares in NAD83 UTM, named by the west edge (X, in 10 km) and the
+//! north edge (Y) of the square, with a 6 m overlap. An index of tile keys is
+//! built by listing project folders once and cached as CSV.
+
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+use karst_core::crs::Converter;
+use karst_core::geotiff::{read_geotiff, write_f32};
+
+use crate::fetch::{agent, download_url};
+
+const BUCKET: &str = "https://prd-tnm.s3.amazonaws.com";
+const ROOT: &str = "StagedProducts/Elevation/1m/Projects/";
+
+#[derive(Clone, Debug)]
+pub struct TileKey {
+    pub project: String,
+    pub x: u32,
+    pub y: u32,
+    pub key: String,
+    pub size: u64,
+}
+
+fn tag<'a>(xml: &'a str, name: &str) -> Vec<&'a str> {
+    let (open, close) = (format!("<{name}>"), format!("</{name}>"));
+    let mut out = Vec::new();
+    let mut rest = xml;
+    while let Some(i) = rest.find(&open) {
+        let after = &rest[i + open.len()..];
+        let Some(j) = after.find(&close) else { break };
+        out.push(&after[..j]);
+        rest = &after[j + close.len()..];
+    }
+    out
+}
+
+/// Keys with sizes, and common prefixes, from an S3 listing.
+type Listing = (Vec<(String, u64)>, Vec<String>);
+
+/// All S3 list pages for a prefix.
+fn list(prefix: &str, delimiter: bool) -> Result<Listing> {
+    let agent = agent();
+    let (mut keys, mut prefixes) = (Vec::new(), Vec::new());
+    let mut token: Option<String> = None;
+    loop {
+        let mut req = agent
+            .get(BUCKET)
+            .query("list-type", "2")
+            .query("prefix", prefix);
+        if delimiter {
+            req = req.query("delimiter", "/");
+        }
+        if let Some(t) = &token {
+            req = req.query("continuation-token", t);
+        }
+        let xml = req
+            .call()
+            .with_context(|| format!("listing {prefix}"))?
+            .body_mut()
+            .read_to_string()?;
+        for c in tag(&xml, "Contents") {
+            let k = tag(c, "Key")
+                .first()
+                .map(|s| s.to_string())
+                .unwrap_or_default();
+            let sz = tag(c, "Size")
+                .first()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0);
+            keys.push((k, sz));
+        }
+        for c in tag(&xml, "CommonPrefixes") {
+            prefixes.extend(tag(c, "Prefix").iter().map(|s| s.to_string()));
+        }
+        if tag(&xml, "IsTruncated").first() == Some(&"true") {
+            token = tag(&xml, "NextContinuationToken")
+                .first()
+                .map(|s| s.replace("&amp;", "&"));
+            if token.is_none() {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+    Ok((keys, prefixes))
+}
+
+fn parse_xy(name: &str) -> Option<(u32, u32)> {
+    let i = name.find("_x")? + 2;
+    let rest = &name[i..];
+    let j = rest.find('y')?;
+    let x = rest[..j].parse().ok()?;
+    let digits: String = rest[j + 1..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
+    Some((x, digits.parse().ok()?))
+}
+
+/// Build (or load) the tile index for projects whose names start with any of `prefixes`.
+pub fn index(prefixes: &[String], cache: &Path) -> Result<Vec<TileKey>> {
+    if !cache.exists() {
+        let (_, projects) = list(ROOT, true)?;
+        let mut f = std::io::BufWriter::new(std::fs::File::create(cache)?);
+        writeln!(f, "project,x,y,size,key")?;
+        for p in projects {
+            let name = p.trim_start_matches(ROOT).trim_end_matches('/').to_string();
+            if !prefixes.is_empty() && !prefixes.iter().any(|q| name.starts_with(q.as_str())) {
+                continue;
+            }
+            let (keys, _) = list(&format!("{p}TIFF/"), false)?;
+            for (k, sz) in keys {
+                if !k.ends_with(".tif") {
+                    continue;
+                }
+                if let Some((x, y)) = parse_xy(k.rsplit('/').next().unwrap_or(&k)) {
+                    writeln!(f, "{name},{x},{y},{sz},{k}")?;
+                }
+            }
+            eprintln!("indexed {name}");
+        }
+        f.flush()?;
+    }
+    let text = std::fs::read_to_string(cache)?;
+    Ok(text
+        .lines()
+        .skip(1)
+        .filter_map(|l| {
+            let v: Vec<&str> = l.splitn(5, ',').collect();
+            Some(TileKey {
+                project: v.first()?.to_string(),
+                x: v.get(1)?.parse().ok()?,
+                y: v.get(2)?.parse().ok()?,
+                size: v.get(3)?.parse().ok()?,
+                key: v.get(4)?.to_string(),
+            })
+        })
+        .collect())
+}
+
+/// NAD83 UTM EPSG code and (x, y) tile numbers for a lon/lat point.
+pub fn tile_for(lon: f64, lat: f64) -> Result<(u32, u32, u32)> {
+    let zone = (((lon + 180.0) / 6.0).floor() as u32) + 1;
+    let epsg = 26900 + zone;
+    let conv = Converter::from_epsg(epsg)?;
+    let (e, n) = conv.from_lonlat(lon, lat)?;
+    Ok((
+        epsg,
+        (e / 10_000.0).floor() as u32,
+        (n / 10_000.0).ceil() as u32,
+    ))
+}
+
+fn year(project: &str) -> u32 {
+    project
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|s| {
+            if s.len() == 4 {
+                s.parse::<u32>().ok().filter(|y| (1990..2100).contains(y))
+            } else {
+                None
+            }
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// For each point, download the newest 1 m tile covering it and cut a
+/// `window_m` square window around it, aligned to a `window_m` grid in UTM.
+/// Windows are written to `out` as GeoTIFFs; raw tiles are deleted after use.
+/// Returns the window paths.
+pub fn fetch_windows(
+    points: &[(f64, f64)],
+    idx: &[TileKey],
+    out: &Path,
+    window_m: f64,
+) -> Result<Vec<PathBuf>> {
+    std::fs::create_dir_all(out)?;
+    // Group points by candidate tile.
+    let mut by_tile: BTreeMap<(u32, u32), Vec<(f64, f64)>> = BTreeMap::new();
+    for &(lon, lat) in points {
+        let (_, x, y) = tile_for(lon, lat)?;
+        by_tile.entry((x, y)).or_default().push((lon, lat));
+    }
+    let mut written = Vec::new();
+    for ((x, y), pts) in by_tile {
+        let mut cands: Vec<&TileKey> = idx.iter().filter(|t| t.x == x && t.y == y).collect();
+        cands.sort_by_key(|t| std::cmp::Reverse(year(&t.project)));
+        let mut done = false;
+        for t in cands {
+            let raw = out.join("raw.tif");
+            if let Err(e) = download_url(&format!("{BUCKET}/{}", t.key), &raw) {
+                eprintln!("{}: {e:#}", t.key);
+                continue;
+            }
+            let r = read_geotiff(&raw);
+            let _ = std::fs::remove_file(&raw);
+            let dem = r?.raster;
+            let epsg = dem.georef.epsg.context("3DEP tile has no EPSG")?;
+            let conv = Converter::from_epsg(epsg)?;
+            let mut any = false;
+            for &(lon, lat) in &pts {
+                let (e, n) = conv.from_lonlat(lon, lat)?;
+                let (wx, wy) = (
+                    (e / window_m).floor() * window_m,
+                    (n / window_m).floor() * window_m + window_m,
+                );
+                let (c0, r0) = dem.gt.to_cell(wx, wy);
+                if c0 + window_m / dem.gt.cell_x < 0.0
+                    || r0 + window_m / dem.gt.cell_y < 0.0
+                    || c0 >= dem.width as f64
+                    || r0 >= dem.height as f64
+                {
+                    continue;
+                }
+                any = true;
+                let name = format!(
+                    "3DEP1m_{}_{}_{}_{}.tif",
+                    t.project, epsg, wx as i64, wy as i64
+                );
+                let path = out.join(&name);
+                if !path.exists() {
+                    let w = (window_m / dem.gt.cell_x).round() as usize;
+                    let win = dem.crop(c0.max(0.0) as usize, r0.max(0.0) as usize, w, w);
+                    if win.data.iter().all(|v| v.is_nan()) {
+                        continue;
+                    }
+                    write_f32(&path, &win)?;
+                }
+                if !written.contains(&path) {
+                    written.push(path);
+                }
+            }
+            if any {
+                done = true;
+                eprintln!(
+                    "{} ({} MB): {} windows so far",
+                    t.key,
+                    t.size / 1_000_000,
+                    written.len()
+                );
+                break;
+            }
+        }
+        if !done {
+            eprintln!("no 1 m tile found for x{x}y{y}");
+        }
+    }
+    if written.is_empty() {
+        bail!("no windows written");
+    }
+    Ok(written)
+}

@@ -22,6 +22,26 @@ pub fn agent() -> Agent {
         .into()
 }
 
+/// Download one URL to a file (atomically, via a .part file).
+/// Retries network errors up to three times with backoff.
+pub fn download_url(url: &str, dest: &Path) -> Result<()> {
+    let agent = agent();
+    let mut last = None;
+    for attempt in 0..4 {
+        match download(&agent, url, dest) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                if e.to_string().contains("404") || format!("{e:#}").contains("status: 404") {
+                    return Err(e);
+                }
+                last = Some(e);
+                std::thread::sleep(std::time::Duration::from_secs(2 << attempt));
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("download failed")))
+}
+
 fn download(agent: &Agent, url: &str, dest: &Path) -> Result<()> {
     let tmp = dest.with_extension("part");
     let mut resp = agent
@@ -227,4 +247,66 @@ pub fn fetch_kgs(layer: KgsLayer, bbox: [f64; 4], dest: &Path) -> Result<usize> 
     let fc = serde_json::json!({ "type": "FeatureCollection", "features": features });
     std::fs::write(dest, serde_json::to_vec(&fc)?)?;
     Ok(n)
+}
+
+const KGS_LITHO: &str =
+    "https://kgs.uky.edu/arcgis/rest/services/GeologicMapData/KY24KLitho_WGS84/MapServer/0/query";
+
+/// KGS 1:24,000 dominant-lithology polygons intersecting an envelope given in
+/// `epsg` coordinates, returned in that CRS as a GeoJSON FeatureCollection.
+pub fn fetch_ky_lithology(env: [f64; 4], epsg: u32) -> Result<serde_json::Value> {
+    let agent = agent();
+    let geometry = format!("{},{},{},{}", env[0], env[1], env[2], env[3]);
+    let page = 1000;
+    let mut features: Vec<serde_json::Value> = Vec::new();
+    loop {
+        let mut last_err = None;
+        let mut got = None;
+        for attempt in 0..4 {
+            let r = agent
+                .get(KGS_LITHO)
+                .query("where", "1=1")
+                .query("geometry", &geometry)
+                .query("geometryType", "esriGeometryEnvelope")
+                .query("inSR", epsg.to_string())
+                .query("outSR", epsg.to_string())
+                .query("spatialRel", "esriSpatialRelIntersects")
+                .query("outFields", "KLitho_txt_DOMINANT_LITHOLOGY")
+                .query("orderByFields", "OBJECTID")
+                .query("resultOffset", features.len().to_string())
+                .query("resultRecordCount", page.to_string())
+                .query("f", "geojson")
+                .call();
+            match r {
+                Ok(mut resp) => {
+                    got = Some(serde_json::from_reader::<_, serde_json::Value>(
+                        resp.body_mut().with_config().limit(500_000_000).reader(),
+                    )?);
+                    break;
+                }
+                Err(e) => {
+                    last_err = Some(e);
+                    std::thread::sleep(std::time::Duration::from_secs(2 << attempt));
+                }
+            }
+        }
+        let v = match got {
+            Some(v) => v,
+            None => bail!("KGS lithology query failed: {:?}", last_err),
+        };
+        if let Some(err) = v.get("error") {
+            bail!("KGS service error: {err}");
+        }
+        let batch = v["features"].as_array().cloned().unwrap_or_default();
+        let n = batch.len();
+        features.extend(batch);
+        let more = v["exceededTransferLimit"].as_bool().unwrap_or(false)
+            || v["properties"]["exceededTransferLimit"]
+                .as_bool()
+                .unwrap_or(false);
+        if n == 0 || (!more && n < page) {
+            break;
+        }
+    }
+    Ok(serde_json::json!({ "type": "FeatureCollection", "features": features }))
 }

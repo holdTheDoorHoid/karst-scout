@@ -96,6 +96,28 @@ impl<T: Copy> Raster<T> {
 
 impl Raster<f32> {
     /// Replace the nodata value with NaN so later steps only test `is_nan`.
+    /// Copy of the window starting at (`col0`, `row0`), clipped to the raster.
+    pub fn crop(&self, col0: usize, row0: usize, w: usize, h: usize) -> Raster<f32> {
+        let c1 = (col0 + w).min(self.width);
+        let r1 = (row0 + h).min(self.height);
+        let (c0, r0) = (col0.min(c1), row0.min(r1));
+        let mut data = Vec::with_capacity((c1 - c0) * (r1 - r0));
+        for r in r0..r1 {
+            data.extend_from_slice(&self.data[r * self.width + c0..r * self.width + c1]);
+        }
+        let mut gt = self.gt;
+        gt.origin_x += c0 as f64 * gt.cell_x;
+        gt.origin_y -= r0 as f64 * gt.cell_y;
+        Raster {
+            width: c1 - c0,
+            height: r1 - r0,
+            data,
+            gt,
+            georef: self.georef.clone(),
+            nodata: self.nodata,
+        }
+    }
+
     pub fn nodata_to_nan(&mut self) {
         if let Some(nd) = self.nodata {
             let nd = nd as f32;
