@@ -1,1 +1,7 @@
-2026-12-14T21:54:41Z 39 of 147 jobs done
+2026-12-14T22:05:42Z 47 of 147 jobs done
+
+Check against OpenStreetMap cave entrances in the scored area:
+41857 candidates; 12 known caves near the scored area
+within 50 m of a candidate: 7 of 12; median rank of those: 11%
+within 100 m of a candidate: 8 of 12; median rank of those: 11%
+within 250 m of a candidate: 10 of 12; median rank of those: 11%
