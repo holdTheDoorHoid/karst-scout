@@ -33,6 +33,7 @@ repository is private; do not make it public or share these files.
   depression share) for the heat map.
 * `out/<job>.done.json`: job statistics; a job with this file is finished.
 * `PROGRESS.md`: jobs done at the last commit.
+* `wv-cave-map.html`: private single-file map of the finished tiles (open locally in a browser; rebuild it with `region-map` after resuming).
 
 ## Resume on your own computer
 
