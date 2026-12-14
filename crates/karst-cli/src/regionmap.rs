@@ -69,7 +69,7 @@ fn heat_pixels(dir: &Path, zoom: u32, hot: f32) -> Result<HashMap<(u32, u32), Px
     let mut m: HashMap<(u32, u32), Px> = HashMap::new();
     for f in files_with(dir, ".cells.bin")? {
         let b = std::fs::read(&f)?;
-        for rec in b.chunks_exact(16) {
+        for rec in b.as_chunks::<16>().0 {
             let g = |k: usize| f32::from_le_bytes(rec[k..k + 4].try_into().unwrap());
             let (lon, lat, s) = (g(0) as f64, g(4) as f64, g(8));
             let (x, y) = merc_px(lon, lat, zoom);
@@ -205,7 +205,7 @@ pub fn write(runs: &[RunInput], known: &[PathBuf], p: &MapParams, out: &Path) ->
             for r in cy..cy + ch {
                 buf.extend_from_slice(&canvas[(r * w + cx) * 4..(r * w + cx + cw) * 4]);
             }
-            if buf.chunks_exact(4).all(|c| c[3] == 0) {
+            if buf.as_chunks::<4>().0.iter().all(|c| c[3] == 0) {
                 continue;
             }
             let png = png_rgba(cw as u32, ch as u32, &buf)?;
