@@ -23,6 +23,10 @@ so the cave score is a ranking validated against public records.
 
 ## Stage 2: cave entrance likelihood
 
+First version done 2026-12-14: per-cell model in `docs/ENTRANCES.md`
+(openness, local relief, hydrology, bluff and context features; spatial CV on
+1,372 public openings). The list below is the remaining roadmap.
+
 Features beyond the sinkhole stage:
 
 * Throat geometry: sharp drop at the pit, steep inner walls, depth/diameter.
