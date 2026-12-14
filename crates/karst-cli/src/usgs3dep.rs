@@ -260,10 +260,15 @@ pub fn fetch_windows(
     Ok(written)
 }
 
-/// EPSG code of a 3DEP tile, read from its GeoTIFF keys with one ranged GET
-/// of the file head (the older `USGS_one_meter_` names do not carry the UTM
-/// zone).
+/// EPSG code of a 3DEP tile. Newer `USGS_1M_<zone>_` names carry the NAD83
+/// UTM zone (checked against the GeoKeys of Virginia tiles, whose IFD sits at
+/// the end of the file, out of reach of a head read). Older
+/// `USGS_one_meter_` names are read from the GeoTIFF keys with one ranged GET
+/// of the file head.
 pub fn remote_epsg(key: &str) -> Result<u32> {
+    if let Some(zone) = zone_from_name(key) {
+        return Ok(26900 + zone);
+    }
     let mut resp = agent()
         .get(format!("{BUCKET}/{key}"))
         .header("Range", "bytes=0-262143")
@@ -275,6 +280,29 @@ pub fn remote_epsg(key: &str) -> Result<u32> {
         &mut buf,
     )?;
     epsg_from_tiff_head(&buf).with_context(|| format!("no EPSG in {key}"))
+}
+
+/// UTM zone from a `USGS_1M_<zone>_x..y.._` file name.
+fn zone_from_name(key: &str) -> Option<u32> {
+    let name = key.rsplit('/').next()?;
+    let rest = name.strip_prefix("USGS_1M_")?;
+    let zone: u32 = rest.get(..2)?.parse().ok()?;
+    (rest.as_bytes().get(2) == Some(&b'_') && (1..=60).contains(&zone)).then_some(zone)
+}
+
+#[cfg(test)]
+mod zone_tests {
+    #[test]
+    fn zone_from_name() {
+        assert_eq!(
+            super::zone_from_name("P/TIFF/USGS_1M_17_x64y420_VA_West_2017_B17.tif"),
+            Some(17)
+        );
+        assert_eq!(
+            super::zone_from_name("P/TIFF/USGS_one_meter_x38y388_TN.tif"),
+            None
+        );
+    }
 }
 
 /// Projected CRS from the GeoKeyDirectory (or the GeoAscii citation) of a
