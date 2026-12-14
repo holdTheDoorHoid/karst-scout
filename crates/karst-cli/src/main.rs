@@ -92,6 +92,12 @@ struct RegionMapArgs {
     min_cand_score: f64,
     #[arg(long, default_value = "karst-scout cave map")]
     title: String,
+    /// What the heat layer shows.
+    #[arg(long, value_enum, default_value_t = regionmap::HeatMode::Depressions)]
+    heat: regionmap::HeatMode,
+    /// Average the heat over this many pixels around each pixel.
+    #[arg(long, default_value_t = 4)]
+    smooth_px: u32,
     #[arg(short, long)]
     out: PathBuf,
 }
@@ -588,6 +594,8 @@ fn main() -> Result<()> {
                 max_cands: a.max_cands,
                 min_cand_score: a.min_cand_score,
                 title: a.title.clone(),
+                heat: a.heat,
+                smooth_px: a.smooth_px,
             };
             regionmap::write(&runs, &a.known, &p, &a.out)
         }

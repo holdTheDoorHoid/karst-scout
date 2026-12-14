@@ -26,6 +26,45 @@ pub struct MapParams {
     pub max_cands: usize,
     pub min_cand_score: f64,
     pub title: String,
+    pub heat: HeatMode,
+    /// Radius (pixels) of the moving window the heat is averaged over.
+    pub smooth_px: u32,
+}
+
+/// Heat value per pixel: counts summed over a (2r+1)² window, then the
+/// chosen ratio.
+fn heat_values(
+    m: &HashMap<(u32, u32), Px>,
+    keys: &[(u32, u32)],
+    mode: HeatMode,
+    r: u32,
+) -> Vec<f64> {
+    let r = r as i64;
+    keys.iter()
+        .map(|&(x, y)| {
+            let (mut n, mut hot, mut dep) = (0u64, 0u64, 0u64);
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                    if xx < 0 || yy < 0 {
+                        continue;
+                    }
+                    if let Some(v) = m.get(&(xx as u32, yy as u32)) {
+                        n += v.n as u64;
+                        hot += v.hot as u64;
+                        dep += v.dep as u64;
+                    }
+                }
+            }
+            let n = n.max(1) as f64;
+            let (h, d) = (hot as f64 / n, dep as f64 / n);
+            match mode {
+                HeatMode::Depressions => d,
+                HeatMode::Score => h,
+                HeatMode::Product => h * d,
+            }
+        })
+        .collect()
 }
 
 const TILE: f64 = 256.0;
@@ -52,6 +91,19 @@ fn px_lonlat(x: f64, y: f64, zoom: u32) -> (f64, f64) {
 struct Px {
     n: u32,
     hot: u32,
+    /// 30 m bins holding part of a closed depression.
+    dep: u32,
+}
+
+/// What the heat layer shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum HeatMode {
+    /// Density of closed depressions (sinkholes) seen in the LiDAR.
+    Depressions,
+    /// Share of 30 m cells with a high entrance score.
+    Score,
+    /// Product of the two.
+    Product,
 }
 
 fn files_with(dir: &Path, suffix: &str) -> Result<Vec<PathBuf>> {
@@ -71,12 +123,15 @@ fn heat_pixels(dir: &Path, zoom: u32, hot: f32) -> Result<HashMap<(u32, u32), Px
         let b = std::fs::read(&f)?;
         for rec in b.as_chunks::<16>().0 {
             let g = |k: usize| f32::from_le_bytes(rec[k..k + 4].try_into().unwrap());
-            let (lon, lat, s) = (g(0) as f64, g(4) as f64, g(8));
+            let (lon, lat, s, d) = (g(0) as f64, g(4) as f64, g(8), g(12));
             let (x, y) = merc_px(lon, lat, zoom);
             let e = m.entry((x as u32, y as u32)).or_default();
             e.n += 1;
             if s >= hot {
                 e.hot += 1;
+            }
+            if d > 0.0 {
+                e.dep += 1;
             }
         }
     }
@@ -166,10 +221,7 @@ pub fn write(runs: &[RunInput], known: &[PathBuf], p: &MapParams, out: &Path) ->
     for r in runs {
         let m = heat_pixels(&r.dir, p.zoom, p.hot_score)?;
         let keys: Vec<(u32, u32)> = m.keys().copied().collect();
-        let share: Vec<f64> = keys
-            .iter()
-            .map(|k| m[k].hot as f64 / m[k].n.max(1) as f64)
-            .collect();
+        let share = heat_values(&m, &keys, p.heat, p.smooth_px);
         let pct = percentiles(&share);
         let cells: u64 = m.values().map(|v| v.n as u64).sum();
         summary.push(json!({"label": r.label, "pixels": keys.len(), "cells_30m": cells}));

@@ -12,6 +12,12 @@ and USGS 3DEP. The pipeline is pure Rust (no GDAL) and permissively licensed.
 > `.gitignore` blocks the usual formats; keep data under `data/` and results
 > under `out/` (both ignored) or outside the repository.
 
+## Run the Kentucky and Tennessee cave map
+
+See [docs/RUN_LOCAL.md](docs/RUN_LOCAL.md): `scripts/run_region.sh` scores
+every LiDAR cell of both states (restartable) and writes a private
+single-file map (`region-plan`, `region-run`, `region-map`).
+
 ## What it does
 
 1. **Reads DEMs**: GeoTIFF / Cloud-Optimized GeoTIFF, any float or integer
