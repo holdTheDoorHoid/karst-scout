@@ -7,8 +7,10 @@
 //! with an overlap margin so window edges do not degrade the features. For
 //! each job the run keeps:
 //!
-//! * `<id>.cells.bin`: the best score in each `bin_m` square (little-endian
-//!   f32 lon, f32 lat, f32 score per bin), for the heat map;
+//! * `<id>.cells.bin`: per `bin_m` square, little-endian f32 lon, f32 lat,
+//!   the best score, and the share of scored cells inside a closed
+//!   depression at least `depression_m` deep (a karst-intensity measure
+//!   from the same LiDAR), for the heat map;
 //! * `<id>.cands.geojson`: local maxima at least `min_sep_m` apart with a
 //!   score of at least `min_score`, at most `cands_per_km2` per km²;
 //! * `<id>.done.json`: run statistics, written last, so a job with this file
@@ -345,6 +347,7 @@ pub struct RunParams {
     pub min_sep_m: f64,
     pub min_score: f64,
     pub cands_per_km2: f64,
+    pub depression_m: f32,
 }
 
 struct Candidate {
@@ -460,7 +463,12 @@ fn run_job(
     let nf = model.feature_names.len();
     let cell_m = ds.cell_size_m();
     let (w, h) = (ds.width, ds.height);
-    let mut bins: HashMap<(i64, i64), f32> = HashMap::new();
+    let fill_layer = entrance::RASTER_FEATURES
+        .iter()
+        .position(|n| *n == "fill_depth")
+        .context("no fill_depth feature")?;
+    // Per bin: best score, scored cells, cells in a depression.
+    let mut bins: HashMap<(i64, i64), (f32, u32, u32)> = HashMap::new();
     let mut cands: Vec<Candidate> = Vec::new();
     let mut scored = 0usize;
     let (mut t_feat, mut t_pred) = (0f64, 0f64);
@@ -501,13 +509,18 @@ fn run_job(
             drop(rows);
             scored += scores.len();
             let xy: Vec<[f64; 2]> = idxs.iter().map(|i| tile.xy_m(*i)).collect();
-            for (q, s) in xy.iter().zip(&scores) {
+            let fill = &tile.stack.layers[fill_layer];
+            for ((q, s), i) in xy.iter().zip(&scores).zip(&idxs) {
                 let key = (
                     (q[0] / p.bin_m).floor() as i64,
                     (q[1] / p.bin_m).floor() as i64,
                 );
-                let e = bins.entry(key).or_insert(0.0);
-                *e = e.max(*s as f32);
+                let e = bins.entry(key).or_insert((0.0, 0, 0));
+                e.0 = e.0.max(*s as f32);
+                e.1 += 1;
+                if fill[*i] >= p.depression_m {
+                    e.2 += 1;
+                }
             }
             // Local maxima, best first, at least min_sep_m apart.
             let area_km2 = scores.len() as f64 * (p.stride as f64 * cell_m).powi(2) / 1e6;
@@ -556,12 +569,13 @@ fn run_job(
     )?);
     let mut keys: Vec<_> = bins.into_iter().collect();
     keys.sort_by_key(|(k, _)| *k);
-    for ((bx, by), s) in &keys {
+    for ((bx, by), (s, n, dep)) in &keys {
         let (x, y) = ((*bx as f64 + 0.5) * p.bin_m, (*by as f64 + 0.5) * p.bin_m);
         let (lon, lat) = conv.to_lonlat(x / unit, y / unit)?;
         f.write_all(&(lon as f32).to_le_bytes())?;
         f.write_all(&(lat as f32).to_le_bytes())?;
         f.write_all(&s.to_le_bytes())?;
+        f.write_all(&(*dep as f32 / (*n).max(1) as f32).to_le_bytes())?;
     }
     f.flush()?;
     // Candidates.

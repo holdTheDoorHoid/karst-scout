@@ -263,6 +263,19 @@ fn openness_pair(
     cell_m: f32,
 ) -> [[Vec<f32>; 3]; 2] {
     let rmax = radii[0].max(radii[1]);
+    // Radii in increasing order, and where each goes in the output.
+    let (order, order_idx) = if radii[0] <= radii[1] {
+        (radii, [0usize, 1])
+    } else {
+        ([radii[1], radii[0]], [1usize, 0])
+    };
+    let inv_dist: Vec<f32> = NEIGHBOURS
+        .iter()
+        .flat_map(|(dc, dr)| {
+            let step = cell_m * ((dc * dc + dr * dr) as f32).sqrt();
+            (1..=rmax).map(move |k| 1.0 / (step * k as f32))
+        })
+        .collect();
     let rows: Vec<Vec<[f32; 6]>> = (0..h)
         .into_par_iter()
         .map(|row| {
@@ -274,26 +287,37 @@ fn openness_pair(
                 }
                 let mut acc = [[0f32; 3]; 2];
                 let mut nd = [0u32; 2];
-                for (dc, dr) in NEIGHBOURS {
-                    let step = cell_m * ((dc * dc + dr * dr) as f32).sqrt();
+                for (d, (dc, dr)) in NEIGHBOURS.iter().enumerate() {
+                    // Steps that stay on the grid in this direction.
+                    let lim_c = match dc {
+                        1 => w - 1 - col,
+                        -1 => col,
+                        _ => usize::MAX,
+                    };
+                    let lim_r = match dr {
+                        1 => h - 1 - row,
+                        -1 => row,
+                        _ => usize::MAX,
+                    };
+                    let kmax = rmax.min(lim_c).min(lim_r);
+                    let off = dr * w as isize + dc;
+                    let inv = &inv_dist[d * rmax..(d + 1) * rmax];
+                    let base = (row * w + col) as isize;
                     let (mut hi, mut lo) = (f32::NEG_INFINITY, f32::INFINITY);
                     let mut snap = [(f32::NEG_INFINITY, f32::INFINITY); 2];
-                    for k in 1..=rmax as isize {
-                        let (c, rr) = (col as isize + dc * k, row as isize + dr * k);
-                        if c < 0 || rr < 0 || c >= w as isize || rr >= h as isize {
-                            break;
-                        }
-                        let v = z[rr as usize * w + c as usize];
-                        if !v.is_nan() {
-                            let t = (v - zc) / (step * k as f32);
-                            hi = hi.max(t);
-                            lo = lo.min(t);
-                        }
-                        for (j, sn) in snap.iter_mut().enumerate() {
-                            if k as usize <= radii[j] {
-                                *sn = (hi, lo);
+                    let mut k = 1;
+                    for (j, &rj) in order.iter().enumerate() {
+                        let stop = rj.min(kmax);
+                        while k <= stop {
+                            let v = z[(base + off * k as isize) as usize];
+                            if !v.is_nan() {
+                                let t = (v - zc) * inv[k - 1];
+                                hi = hi.max(t);
+                                lo = lo.min(t);
                             }
+                            k += 1;
                         }
+                        snap[order_idx[j]] = (hi, lo);
                     }
                     for j in 0..2 {
                         let (hi, lo) = snap[j];

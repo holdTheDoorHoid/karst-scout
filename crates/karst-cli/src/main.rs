@@ -4,6 +4,7 @@ mod entrances;
 mod fetch;
 mod maphtml;
 mod region;
+mod regionmap;
 mod usgs3dep;
 
 use std::path::{Path, PathBuf};
@@ -65,6 +66,34 @@ enum Cmd {
     /// Score every cell of a region with the entrance model, job by job
     /// (download, score, delete). Restartable: finished jobs are skipped.
     RegionRun(RegionRunArgs),
+    /// Single-file HTML map of region runs: heat of best chances, strongest
+    /// suspected openings and known openings (keep it private).
+    RegionMap(RegionMapArgs),
+}
+
+#[derive(Args)]
+struct RegionMapArgs {
+    /// Output directory of `region-run` with a label, as DIR=LABEL. Repeatable.
+    #[arg(long, required = true)]
+    run: Vec<String>,
+    /// Known openings (WGS84 GeoJSON points). Repeatable.
+    #[arg(long)]
+    known: Vec<PathBuf>,
+    /// Zoom of the heat image (10 is about 120 m pixels).
+    #[arg(long, default_value_t = 10)]
+    zoom: u32,
+    /// A 30 m cell counts towards the heat when its best score reaches this.
+    #[arg(long, default_value_t = 0.5)]
+    hot_score: f32,
+    /// Suspected openings kept per run, best first.
+    #[arg(long, default_value_t = 40_000)]
+    max_cands: usize,
+    #[arg(long, default_value_t = 0.5)]
+    min_cand_score: f64,
+    #[arg(long, default_value = "karst-scout cave map")]
+    title: String,
+    #[arg(short, long)]
+    out: PathBuf,
 }
 
 #[derive(Args)]
@@ -143,6 +172,9 @@ struct RegionRunArgs {
     min_score: f64,
     #[arg(long, default_value_t = 10.0)]
     cands_per_km2: f64,
+    /// Depth (m) of a closed depression counted in the karst-intensity layer.
+    #[arg(long, default_value_t = 0.3)]
+    depression_m: f32,
 }
 
 #[derive(Args)]
@@ -534,8 +566,30 @@ fn main() -> Result<()> {
                 min_sep_m: a.min_sep_m,
                 min_score: a.min_score,
                 cands_per_km2: a.cands_per_km2,
+                depression_m: a.depression_m,
             };
             region::run(&jobs, (i, n), &model, &src, &p)
+        }
+        Cmd::RegionMap(a) => {
+            let runs = a
+                .run
+                .iter()
+                .map(|r| {
+                    let (d, l) = r.split_once('=').unwrap_or((r.as_str(), r.as_str()));
+                    regionmap::RunInput {
+                        dir: PathBuf::from(d),
+                        label: l.to_string(),
+                    }
+                })
+                .collect::<Vec<_>>();
+            let p = regionmap::MapParams {
+                zoom: a.zoom,
+                hot_score: a.hot_score,
+                max_cands: a.max_cands,
+                min_cand_score: a.min_cand_score,
+                title: a.title.clone(),
+            };
+            regionmap::write(&runs, &a.known, &p, &a.out)
         }
         Cmd::MapHtml(a) => {
             let k: Vec<&Path> = a.known.iter().map(|p| p.as_path()).collect();
