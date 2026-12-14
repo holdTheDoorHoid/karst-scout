@@ -1,3 +1,3 @@
 # Pennsylvania progress
 
-21:50 UTC: 41 of 150 jobs done, 35641 suspected openings so far.
+22:03 UTC: 51 of 150 jobs done, 43694 suspected openings so far.
