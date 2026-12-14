@@ -8,9 +8,13 @@ license.workspace = true
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 karst-core = { version = "0.1.0", path = "../karst-core" }
+rayon = "1.12.0"
+rstar = "0.12"
+serde = { version = "1.0.230", features = ["derive"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde_json = "1.0.157"
 ureq = { version = "3", features = ["platform-verifier"] }
+png = "0.18"
 
 [[bin]]
 name = "karst"

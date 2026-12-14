@@ -11,7 +11,7 @@ use std::collections::{BinaryHeap, VecDeque};
 
 use crate::raster::Raster;
 
-pub(crate) const NEIGHBOURS: [(isize, isize); 8] = [
+pub const NEIGHBOURS: [(isize, isize); 8] = [
     (-1, -1),
     (0, -1),
     (1, -1),

@@ -22,3 +22,4 @@ candidates*.csv
 examples*.csv
 *.model.json
 !crates/**/tests/fixtures/*.geojson
+/run/

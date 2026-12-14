@@ -69,13 +69,25 @@ impl Model {
     /// Fit on examples whose columns are `feature_names`, e.g. an external
     /// attribute table used for benchmarking.
     pub fn fit_named(ex: &[Example], feature_names: Vec<String>) -> Result<Model> {
+        Self::fit_with(ex, feature_names, 200, 42)
+    }
+
+    /// Fit with a chosen number of trees and seed (smaller forests for large
+    /// per-cell training sets).
+    pub fn fit_with(
+        ex: &[Example],
+        feature_names: Vec<String>,
+        n_trees: u16,
+        seed: u64,
+    ) -> Result<Model> {
         if ex.is_empty() || ex.iter().all(|e| e.y == ex[0].y) {
             bail!("training data has only one class");
         }
         let x = DenseMatrix::from_2d_vec(&ex.iter().map(|e| e.x.clone()).collect())
             .map_err(|e| anyhow!("{e}"))?;
         let y: Vec<u32> = ex.iter().map(|e| e.y).collect();
-        let rf = RandomForestClassifier::fit(&x, &y, params(42)).map_err(|e| anyhow!("{e}"))?;
+        let rf = RandomForestClassifier::fit(&x, &y, params(seed).with_n_trees(n_trees))
+            .map_err(|e| anyhow!("{e}"))?;
         Ok(Model { feature_names, rf })
     }
 
@@ -91,6 +103,16 @@ impl Model {
         Ok((0..rows.len())
             .map(|i| if ncols > 1 { *p.get((i, 1)) } else { 0.0 })
             .collect())
+    }
+
+    /// `predict` over row chunks in parallel, for scoring whole rasters.
+    pub fn predict_par(&self, rows: &[Vec<f64>]) -> Result<Vec<f64>> {
+        use rayon::prelude::*;
+        let parts: Vec<Vec<f64>> = rows
+            .par_chunks(4096)
+            .map(|c| self.predict(c))
+            .collect::<Result<_>>()?;
+        Ok(parts.concat())
     }
 
     pub fn score_candidates(&self, cands: &[Candidate]) -> Result<Vec<f64>> {
