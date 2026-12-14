@@ -25,12 +25,39 @@ struct Cli {
 enum Cmd {
     /// Download KyFromAbove 2 ft DEM tiles (Kentucky) covering a lon/lat box.
     FetchKy(FetchArgs),
+    /// Download Kentucky Geological Survey LiDAR sinkhole polygons for a lon/lat box (GeoJSON).
+    FetchKgs(FetchKgsArgs),
     /// Find and score closed depressions in one or more aligned DEM GeoTIFFs.
     Detect(DetectArgs),
     /// Detect, then compare candidates with reference sinkholes or caves.
     Validate(ValidateArgs),
     /// Train a random forest on labelled examples from `validate`.
     Train(TrainArgs),
+    /// Cross-validate a random forest on an external attribute table (CSV),
+    /// e.g. a published sinkhole dataset, to compare with reported results.
+    Benchmark(BenchmarkArgs),
+}
+
+#[derive(Args)]
+struct BenchmarkArgs {
+    /// CSV with a header row; all columns numeric.
+    table: PathBuf,
+    /// Name of the 0/1 label column.
+    #[arg(long)]
+    label: String,
+    /// Columns to ignore (ids and the like). Repeatable.
+    #[arg(long)]
+    drop: Vec<String>,
+    #[arg(long, default_value_t = 5)]
+    folds: usize,
+    /// Spatial block size in metres; used only when the table has e_m and n_m columns.
+    #[arg(long, default_value_t = 2000.0)]
+    block_m: f64,
+    #[arg(long, default_value_t = 42)]
+    seed: u64,
+    /// Write the CV report here as JSON.
+    #[arg(short, long)]
+    out: Option<PathBuf>,
 }
 
 #[derive(Args)]
@@ -50,6 +77,21 @@ struct FetchArgs {
     out: PathBuf,
     #[arg(long, default_value_t = 25)]
     max_tiles: usize,
+}
+
+#[derive(Args)]
+struct FetchKgsArgs {
+    /// min_lon,min_lat,max_lon,max_lat
+    #[arg(
+        long,
+        value_delimiter = ',',
+        allow_hyphen_values = true,
+        required = true
+    )]
+    bbox: Vec<f64>,
+    /// Output GeoJSON (keep it outside the git repository).
+    #[arg(short, long)]
+    out: PathBuf,
 }
 
 #[derive(Args)]
@@ -126,6 +168,9 @@ struct TrainArgs {
     /// Spatial block size for cross-validation, metres.
     #[arg(long, default_value_t = 2000.0)]
     block_m: f64,
+    /// Hold out one examples file at a time (leave-one-area-out) instead of spatial blocks.
+    #[arg(long)]
+    by_file: bool,
 }
 
 fn main() -> Result<()> {
@@ -145,9 +190,19 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
+        Cmd::FetchKgs(a) => {
+            if a.bbox.len() != 4 {
+                bail!("--bbox needs four numbers");
+            }
+            let n =
+                fetch::fetch_kgs_sinkholes([a.bbox[0], a.bbox[1], a.bbox[2], a.bbox[3]], &a.out)?;
+            eprintln!("{n} sinkholes -> {}", a.out.display());
+            Ok(())
+        }
         Cmd::Detect(a) => run_detect(a),
         Cmd::Validate(a) => run_validate(a),
         Cmd::Train(a) => run_train(a),
+        Cmd::Benchmark(a) => run_benchmark(a),
     }
 }
 
@@ -265,19 +320,82 @@ fn run_validate(a: ValidateArgs) -> Result<()> {
 
 fn run_train(a: TrainArgs) -> Result<()> {
     let mut ex = Vec::new();
-    for p in &a.examples {
-        ex.extend(model::read_examples(p)?);
+    let mut group = Vec::new();
+    for (k, p) in a.examples.iter().enumerate() {
+        let e = model::read_examples(p)?;
+        group.extend(std::iter::repeat_n(k, e.len()));
+        ex.extend(e);
     }
-    let cv = model::cross_validate(&ex, a.folds, a.block_m)?;
+    let cv = if a.by_file {
+        if a.examples.len() < 2 {
+            bail!("--by-file needs at least two examples files");
+        }
+        model::cross_validate_groups(&ex, &group)?
+    } else {
+        model::cross_validate(&ex, a.folds, a.block_m)?
+    };
+    let split = if a.by_file {
+        format!("Leave-one-file-out ({} areas)", cv.folds)
+    } else {
+        format!("Spatial {}-fold ({} m blocks)", cv.folds, cv.block_m)
+    };
     eprintln!(
-        "{} examples ({} positive). Spatial {}-fold CV ({} m blocks): ROC AUC {:.3}, AP {:.3}",
-        cv.n_examples, cv.n_positive, cv.folds, cv.block_m, cv.roc_auc, cv.average_precision
+        "{} examples ({} positive). {split} CV: ROC AUC {:.3}, AP {:.3}, best F1 {:.3} \
+         (precision {:.3}, recall {:.3} at p >= {:.3})",
+        cv.n_examples,
+        cv.n_positive,
+        cv.roc_auc,
+        cv.average_precision,
+        cv.best_f1.f1,
+        cv.best_f1.precision,
+        cv.best_f1.recall,
+        cv.best_f1.threshold
     );
+    if a.by_file {
+        for (p, auc) in a.examples.iter().zip(&cv.per_fold_auc) {
+            eprintln!("  {}: AUC {auc:.3}", p.display());
+        }
+    }
     let m = Model::fit(&ex)?;
     m.save(&a.out)?;
     std::fs::write(
         a.out.with_extension("cv.json"),
         serde_json::to_string_pretty(&cv)?,
     )?;
+    Ok(())
+}
+
+fn run_benchmark(a: BenchmarkArgs) -> Result<()> {
+    let (names, ex) = model::read_table(&a.table, &a.label, &a.drop)?;
+    let spatial = ex.iter().all(|e| e.e_m.is_finite() && e.n_m.is_finite());
+    let t0 = Instant::now();
+    let cv = if spatial {
+        model::cross_validate_named(&ex, &names, a.folds, a.block_m)?
+    } else {
+        model::cross_validate_random(&ex, &names, a.folds, a.seed)?
+    };
+    eprintln!(
+        "{} examples ({} positive), {} features. {} {}-fold CV: ROC AUC {:.3}, AP {:.3}, \
+         best F1 {:.3} (precision {:.3}, recall {:.3} at p >= {:.3}) in {:.0} s",
+        cv.n_examples,
+        cv.n_positive,
+        names.len(),
+        if spatial {
+            "Spatial-block"
+        } else {
+            "Stratified random"
+        },
+        cv.folds,
+        cv.roc_auc,
+        cv.average_precision,
+        cv.best_f1.f1,
+        cv.best_f1.precision,
+        cv.best_f1.recall,
+        cv.best_f1.threshold,
+        t0.elapsed().as_secs_f64()
+    );
+    if let Some(out) = &a.out {
+        std::fs::write(out, serde_json::to_string_pretty(&cv)?)?;
+    }
     Ok(())
 }

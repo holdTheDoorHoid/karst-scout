@@ -283,6 +283,58 @@ pub fn average_precision(scores: &[(f64, bool)]) -> f64 {
     ap / pos as f64
 }
 
+/// A point on the precision-recall curve.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct F1Point {
+    pub threshold: f64,
+    pub precision: f64,
+    pub recall: f64,
+    pub f1: f64,
+}
+
+/// The threshold that maximises F1 (score >= threshold counts as positive).
+pub fn best_f1(scores: &[(f64, bool)]) -> F1Point {
+    let pos = scores.iter().filter(|s| s.1).count();
+    let mut best = F1Point {
+        threshold: f64::NAN,
+        precision: 0.0,
+        recall: 0.0,
+        f1: 0.0,
+    };
+    if pos == 0 {
+        return best;
+    }
+    let mut v = scores.to_vec();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut tp = 0usize;
+    let mut i = 0;
+    while i < v.len() {
+        // Take all tied scores together: a threshold cannot split them.
+        let mut j = i;
+        while j < v.len() && v[j].0 == v[i].0 {
+            tp += v[j].1 as usize;
+            j += 1;
+        }
+        let precision = tp as f64 / j as f64;
+        let recall = tp as f64 / pos as f64;
+        let f1 = if tp > 0 {
+            2.0 * precision * recall / (precision + recall)
+        } else {
+            0.0
+        };
+        if f1 > best.f1 {
+            best = F1Point {
+                threshold: v[i].0,
+                precision,
+                recall,
+                f1,
+            };
+        }
+        i = j;
+    }
+    best
+}
+
 /// Label candidates (1 matched, 0 not) and compute metrics for `score`.
 pub fn evaluate(
     cands: &mut [Candidate],
@@ -370,6 +422,17 @@ pub fn evaluate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn best_f1_simple() {
+        let s = [(0.9, true), (0.8, true), (0.7, false), (0.1, false)];
+        let b = best_f1(&s);
+        assert_eq!(b.f1, 1.0);
+        assert_eq!(b.threshold, 0.8);
+        let s = [(0.9, false), (0.8, true)];
+        let b = best_f1(&s);
+        assert!((b.f1 - 2.0 / 3.0).abs() < 1e-12);
+    }
 
     #[test]
     fn auc_perfect_and_random() {
