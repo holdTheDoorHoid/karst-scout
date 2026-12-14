@@ -63,6 +63,27 @@ cargo build --release
 ./target/release/karst benchmark table.csv --label IsSinkhole --drop ID
 ```
 
+### Cave entrances beyond sinkholes
+
+A second, per-cell model looks for openings anywhere on the terrain: bluff
+and cliff-base entrances, swallets where streams sink, shafts and karst
+windows. See `docs/ENTRANCES.md` for the method and its validation.
+
+```sh
+# Public labels: KGS dye-trace sites (caves, swallets, karst windows) and springs
+./target/release/karst fetch-kgs --layer dye-traces --bbox=-89.6,36.49,-81.9,39.15 -o data/dyetraces.geojson
+./target/release/karst fetch-kgs --layer springs    --bbox=-89.6,36.49,-81.9,39.15 -o data/springs.geojson
+
+# Presence-background samples from tiles holding known openings, then spatial CV
+CTX="--openings data/openings.geojson --sinkholes data/sinkholes.geojson --springs data/springs.geojson"
+./target/release/karst entrance-samples data/tiles/*.tif $CTX -o out/samples.csv
+./target/release/karst entrance-cv data/tiles/*.tif $CTX --samples out/samples.csv -o out/cv.json
+
+# Final model, then map the best spots on new tiles (keep the output private)
+./target/release/karst entrance-train out/samples.csv -o out/entrance.model.json
+./target/release/karst entrance-map new/*.tif $CTX --model out/entrance.model.json -o out/entrances.geojson
+```
+
 Outputs: `candidates.geojson` (points at each depression's deepest cell, all
 attributes as properties), `candidates.csv`, and with `--rasters`
 `depth_m.tif`, `labels.tif` (depression id per cell) and `dem_m.tif`, which
@@ -78,6 +99,8 @@ one core of a small cloud machine.
 | `crates/karst-core` | Library: GeoTIFF I/O, CRS, Priority-Flood, depression hierarchy, morphometrics, scoring, validation, random forest |
 | `crates/karst-cli` | The `karst` command and the KyFromAbove downloader |
 | `docs/PLAN.md` | Build plan, data sources and roadmap |
+| `docs/VALIDATION.md` | Validation log: benchmark, KGS sinkholes, OSM cave entrances |
+| `docs/ENTRANCES.md` | Cave entrance model: features, sampling and spatial validation |
 
 ## Licence
 
@@ -90,4 +113,9 @@ permissive; GPL crates (`richdem`, `lidar`) are deliberately not used.
 * Barnes, Callaghan, Wickert (2020). Computing water flow through complex landscapes, Part 2: Finding hierarchies in depressions and morphological segmentations. *Earth Surface Dynamics* 8.
 * Zhu et al. (2020), random forest and neural network sinkhole classification in Kentucky, *Journal of Hydrology* 588 (the benchmark to beat: AUC 0.95, F1 0.78).
 * Wu et al. (2019). Efficient delineation of nested depression hierarchy in digital elevation models for hydrological analysis using level-set method. *JAWRA* 55(2).
+* Moyes and Montgomery (2019). Locating cave entrances using lidar-derived local relief modeling. *Geosciences* 9(2), 98.
+* Yokoyama, Shirasawa, Pike (2002). Visualizing topography by openness. *Photogrammetric Engineering & Remote Sensing* 68(3).
+* Zakšek, Oštir, Kokalj (2011). Sky-view factor as a relief visualization technique. *Remote Sensing* 3(2).
+* Blitch, Sovie, Tobin (2023). MaxEnt model of cave entrance locations in three Kentucky regions; sinkholes and springs were the strongest predictors. *International Journal of Speleology* 52(2), 101-108.
+* Phillips et al. (2009). Sample selection bias and presence-only distribution models. *Ecological Applications* 19(1).
 * Prior open work this design borrows from: Sink_Scout (CC0), swiss-territorial-data-lab/proj-dolines (MIT), DEADKAT (ideas only, GPL), mvrl/sink-seg (paper and CC-BY dataset).

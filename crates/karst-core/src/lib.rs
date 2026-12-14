@@ -3,6 +3,7 @@
 
 pub mod crs;
 pub mod depressions;
+pub mod entrance;
 pub mod fill;
 pub mod geotiff;
 pub mod hierarchy;

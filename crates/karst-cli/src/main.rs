@@ -1,5 +1,6 @@
 //! `karst`: find karst depressions and possible cave entrances in LiDAR DEMs.
 
+mod entrances;
 mod fetch;
 
 use std::path::{Path, PathBuf};
@@ -25,7 +26,7 @@ struct Cli {
 enum Cmd {
     /// Download KyFromAbove 2 ft DEM tiles (Kentucky) covering a lon/lat box.
     FetchKy(FetchArgs),
-    /// Download Kentucky Geological Survey LiDAR sinkhole polygons for a lon/lat box (GeoJSON).
+    /// Download a Kentucky Geological Survey layer (sinkholes, springs, dye traces) for a lon/lat box.
     FetchKgs(FetchKgsArgs),
     /// Find and score closed depressions in one or more aligned DEM GeoTIFFs.
     Detect(DetectArgs),
@@ -36,6 +37,117 @@ enum Cmd {
     /// Cross-validate a random forest on an external attribute table (CSV),
     /// e.g. a published sinkhole dataset, to compare with reported results.
     Benchmark(BenchmarkArgs),
+    /// Write per-cell training samples for the cave entrance model from DEM tiles
+    /// and known openings (presence-background sampling).
+    EntranceSamples(EntranceSamplesArgs),
+    /// Spatial cross-validation of the cave entrance model, scored as the share of
+    /// each held-out tile ranked above its known openings.
+    EntranceCv(EntranceCvArgs),
+    /// Train the cave entrance model on all samples from `entrance-samples`.
+    EntranceTrain(EntranceTrainArgs),
+    /// Score DEM tiles with a cave entrance model and write the best-scoring
+    /// spots as candidate openings (keep the output private).
+    EntranceMap(EntranceMapArgs),
+}
+
+#[derive(Args)]
+struct EntranceTrainArgs {
+    /// Samples CSV from `entrance-samples`.
+    samples: PathBuf,
+    #[arg(long, default_value_t = 100)]
+    n_trees: u16,
+    /// Leave out the context features (distances to sinkholes and springs).
+    #[arg(long)]
+    terrain_only: bool,
+    #[arg(short, long)]
+    out: PathBuf,
+}
+
+#[derive(Args)]
+struct EntranceMapArgs {
+    #[command(flatten)]
+    input: EntranceInputs,
+    /// Model from `entrance-train`.
+    #[arg(long)]
+    model: PathBuf,
+    #[arg(long, default_value_t = 3)]
+    stride: usize,
+    /// Minimum spacing between candidates, metres.
+    #[arg(long, default_value_t = 30.0)]
+    min_sep_m: f64,
+    /// Candidates kept per tile.
+    #[arg(long, default_value_t = 25)]
+    top: usize,
+    /// Output GeoJSON (keep it outside the git repository).
+    #[arg(short, long)]
+    out: PathBuf,
+}
+
+#[derive(Args)]
+struct EntranceInputs {
+    /// DEM tiles, each processed on its own. All must share one CRS.
+    #[arg(required = true)]
+    tiles: Vec<PathBuf>,
+    /// Known openings, WGS84 GeoJSON points with a `kind` property
+    /// (cave, swallet, karst window).
+    #[arg(long)]
+    openings: PathBuf,
+    /// Mapped sinkholes (points or polygons), for context features.
+    #[arg(long)]
+    sinkholes: PathBuf,
+    /// Springs (points), for context features.
+    #[arg(long)]
+    springs: PathBuf,
+    /// Downsampling factor applied to each tile before computing features.
+    #[arg(long, default_value_t = 2)]
+    factor: usize,
+}
+
+#[derive(Args)]
+struct EntranceSamplesArgs {
+    #[command(flatten)]
+    input: EntranceInputs,
+    /// Presence cells are drawn within this distance of an opening (position error).
+    #[arg(long, default_value_t = 8.0)]
+    pos_radius_m: f64,
+    #[arg(long, default_value_t = 15)]
+    pos_per_opening: usize,
+    #[arg(long, default_value_t = 200)]
+    background_per_tile: usize,
+    /// Background cells keep at least this far from any known opening.
+    #[arg(long, default_value_t = 50.0)]
+    exclude_m: f64,
+    #[arg(short, long)]
+    out: PathBuf,
+}
+
+#[derive(Args)]
+struct EntranceCvArgs {
+    #[command(flatten)]
+    input: EntranceInputs,
+    /// Samples CSV from `entrance-samples`.
+    #[arg(long)]
+    samples: PathBuf,
+    #[arg(long, default_value_t = 5)]
+    folds: usize,
+    /// Spatial block size for folds, metres.
+    #[arg(long, default_value_t = 20_000.0)]
+    block_m: f64,
+    #[arg(long, default_value_t = 100)]
+    n_trees: u16,
+    /// Score every n-th cell of the (downsampled) grid.
+    #[arg(long, default_value_t = 3)]
+    stride: usize,
+    /// An opening's score is the best score within this distance.
+    #[arg(long, default_value_t = 10.0)]
+    radius_m: f64,
+    /// Only the terrain model (by default a second model with context features
+    /// such as distance to sinkholes and springs is also scored).
+    #[arg(long)]
+    terrain_only: bool,
+    /// Output JSON report.
+    #[arg(short, long)]
+    out: PathBuf,
 }
 
 #[derive(Args)]
@@ -89,6 +201,8 @@ struct FetchKgsArgs {
         required = true
     )]
     bbox: Vec<f64>,
+    #[arg(long, value_enum, default_value_t = fetch::KgsLayer::Sinkholes)]
+    layer: fetch::KgsLayer,
     /// Output GeoJSON (keep it outside the git repository).
     #[arg(short, long)]
     out: PathBuf,
@@ -194,15 +308,19 @@ fn main() -> Result<()> {
             if a.bbox.len() != 4 {
                 bail!("--bbox needs four numbers");
             }
-            let n =
-                fetch::fetch_kgs_sinkholes([a.bbox[0], a.bbox[1], a.bbox[2], a.bbox[3]], &a.out)?;
-            eprintln!("{n} sinkholes -> {}", a.out.display());
+            let bbox = [a.bbox[0], a.bbox[1], a.bbox[2], a.bbox[3]];
+            let n = fetch::fetch_kgs(a.layer, bbox, &a.out)?;
+            eprintln!("{n} features -> {}", a.out.display());
             Ok(())
         }
         Cmd::Detect(a) => run_detect(a),
         Cmd::Validate(a) => run_validate(a),
         Cmd::Train(a) => run_train(a),
         Cmd::Benchmark(a) => run_benchmark(a),
+        Cmd::EntranceSamples(a) => run_entrance_samples(a),
+        Cmd::EntranceCv(a) => run_entrance_cv(a),
+        Cmd::EntranceTrain(a) => run_entrance_train(a),
+        Cmd::EntranceMap(a) => run_entrance_map(a),
     }
 }
 
@@ -397,5 +515,144 @@ fn run_benchmark(a: BenchmarkArgs) -> Result<()> {
     if let Some(out) = &a.out {
         std::fs::write(out, serde_json::to_string_pretty(&cv)?)?;
     }
+    Ok(())
+}
+
+fn run_entrance_samples(a: EntranceSamplesArgs) -> Result<()> {
+    let i = &a.input;
+    let ctx = entrances::load_context(&i.tiles[0], &i.openings, &i.sinkholes, &i.springs)?;
+    let p = entrances::SampleParams {
+        pos_radius_m: a.pos_radius_m,
+        pos_per_opening: a.pos_per_opening,
+        background_per_tile: a.background_per_tile,
+        exclude_m: a.exclude_m,
+    };
+    let t0 = Instant::now();
+    let mut lines = Vec::new();
+    for (k, path) in i.tiles.iter().enumerate() {
+        match entrances::Tile::load(path, i.factor) {
+            Ok(tile) => lines.extend(entrances::sample_tile(&tile, &ctx, &p)),
+            Err(e) => eprintln!("skipping {}: {e:#}", path.display()),
+        }
+        if k % 50 == 0 {
+            eprintln!(
+                "{} / {} tiles, {} rows, {:.0} s",
+                k + 1,
+                i.tiles.len(),
+                lines.len(),
+                t0.elapsed().as_secs_f64()
+            );
+        }
+    }
+    entrances::write_lines(&a.out, &entrances::sample_header(), &lines)?;
+    let pos = lines
+        .iter()
+        .filter(|l| l.split(',').nth(1) == Some("1"))
+        .count();
+    eprintln!(
+        "{} rows ({pos} presence) -> {}",
+        lines.len(),
+        a.out.display()
+    );
+    Ok(())
+}
+
+fn run_entrance_cv(a: EntranceCvArgs) -> Result<()> {
+    let i = &a.input;
+    let n_raster = karst_core::entrance::RASTER_FEATURES.len();
+    let n_all = n_raster + entrances::CONTEXT_FEATURES.len();
+    let all: Vec<usize> = (0..n_all).collect();
+    let samples = entrances::read_samples(&a.samples, &all)?;
+    let mut feature_sets = vec![("terrain".to_string(), (0..n_raster).collect::<Vec<_>>())];
+    if !a.terrain_only {
+        feature_sets.push(("terrain_context".to_string(), all));
+    }
+    let ctx = entrances::load_context(&i.tiles[0], &i.openings, &i.sinkholes, &i.springs)?;
+    let p = entrances::CvParams {
+        folds: a.folds,
+        block_m: a.block_m,
+        n_trees: a.n_trees,
+        stride: a.stride,
+        radius_m: a.radius_m,
+        factor: i.factor,
+        feature_sets,
+    };
+    let (names, rows) = entrances::cross_validate(&samples, &i.tiles, &ctx, &p)?;
+    let mut report = serde_json::Map::new();
+    for (label, kind) in [
+        ("all", None),
+        ("cave", Some(1u8)),
+        ("swallet", Some(2)),
+        ("karst_window", Some(3)),
+    ] {
+        let s = entrances::summarise(&rows, &names, kind);
+        eprintln!("{label}:");
+        for r in &s {
+            eprintln!(
+                "  {:16} n {:4}  median share above {:.4}  top 1% {:4}  top 5% {:4}  top 10% {:4}",
+                r.scorer, r.n, r.median_share_above, r.top_1pct, r.top_5pct, r.top_10pct
+            );
+        }
+        report.insert(label.to_string(), serde_json::to_value(s)?);
+    }
+    report.insert("features".into(), serde_json::to_value(&samples.names)?);
+    let lines: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            let v: Vec<String> = r.share_above.iter().map(|x| format!("{x:.5}")).collect();
+            format!("{},{},{}", r.tile, r.kind, v.join(","))
+        })
+        .collect();
+    entrances::write_lines(
+        &a.out.with_extension("openings.csv"),
+        &format!("tile,kind,{}", names.join(",")),
+        &lines,
+    )?;
+    std::fs::write(&a.out, serde_json::to_string_pretty(&report)?)?;
+    Ok(())
+}
+
+fn run_entrance_train(a: EntranceTrainArgs) -> Result<()> {
+    let n_raster = karst_core::entrance::RASTER_FEATURES.len();
+    let n = if a.terrain_only {
+        n_raster
+    } else {
+        n_raster + entrances::CONTEXT_FEATURES.len()
+    };
+    let keep: Vec<usize> = (0..n).collect();
+    let s = entrances::read_samples(&a.samples, &keep)?;
+    let m = Model::fit_with(&s.ex, s.names.clone(), a.n_trees, 42)?;
+    m.save(&a.out)?;
+    eprintln!(
+        "{} samples, {} features -> {}",
+        s.ex.len(),
+        n,
+        a.out.display()
+    );
+    Ok(())
+}
+
+fn run_entrance_map(a: EntranceMapArgs) -> Result<()> {
+    let i = &a.input;
+    let model = Model::load(&a.model)?;
+    let ctx = entrances::load_context(&i.tiles[0], &i.openings, &i.sinkholes, &i.springs)?;
+    let mut all = Vec::new();
+    for path in &i.tiles {
+        let tile = entrances::Tile::load(path, i.factor)?;
+        let epsg = tile.dem.georef.epsg.context("tile has no EPSG code")?;
+        let conv = Converter::from_epsg(epsg)?;
+        all.extend(entrances::map_tile(
+            &tile,
+            &ctx,
+            &model,
+            &conv,
+            a.stride,
+            a.min_sep_m,
+            a.top,
+        )?);
+    }
+    all.sort_by(|x, y| y.score.total_cmp(&x.score));
+    entrances::write_candidates(&a.out, &all)?;
+    eprintln!("{} candidates -> {}", all.len(), a.out.display());
     Ok(())
 }

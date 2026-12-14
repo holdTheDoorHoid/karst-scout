@@ -705,7 +705,10 @@ dependencies = [
  "anyhow",
  "clap",
  "karst-core",
+ "rayon",
+ "rstar",
  "rusqlite",
+ "serde",
  "serde_json",
  "ureq",
 ]

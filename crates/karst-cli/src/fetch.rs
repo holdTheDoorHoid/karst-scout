@@ -143,33 +143,63 @@ pub fn fetch_ky(bbox: [f64; 4], phase: u8, out: &Path, max_tiles: usize) -> Resu
     Ok(paths)
 }
 
-const KGS_SINKHOLES: &str =
-    "https://kgs.uky.edu/arcgis/rest/services/KYWater/LiDAR_Sinkholes/MapServer/0/query";
+const KGS: &str = "https://kgs.uky.edu/arcgis/rest/services/KYWater";
 
-/// Download Kentucky Geological Survey LiDAR sinkhole polygons intersecting a
-/// lon/lat box as one WGS84 GeoJSON FeatureCollection (paged, 2,000 per request).
-pub fn fetch_kgs_sinkholes(bbox: [f64; 4], dest: &Path) -> Result<usize> {
+/// Public Kentucky Geological Survey layers that `fetch-kgs` can download.
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum KgsLayer {
+    /// LiDAR-mapped sinkhole polygons.
+    Sinkholes,
+    /// Springs (points).
+    Springs,
+    /// Dye-trace sites: swallets, caves, karst windows and springs (points).
+    DyeTraces,
+}
+
+impl KgsLayer {
+    fn url_fields(self) -> (String, &'static str) {
+        match self {
+            KgsLayer::Sinkholes => (
+                format!("{KGS}/LiDAR_Sinkholes/MapServer/0/query"),
+                "SinkholeID,County,Area_sqft,Method,Field_Veri",
+            ),
+            KgsLayer::Springs => (
+                format!("{KGS}/KYSprings/MapServer/1/query"),
+                "AKGWA,County,SpringName,SpringType,SurfaceElevation",
+            ),
+            KgsLayer::DyeTraces => (
+                format!("{KGS}/KYGWKarstBasins/MapServer/0/query"),
+                "Site,FeatureType,SiteType,Basin_ID,GNIS_Name",
+            ),
+        }
+    }
+}
+
+/// Download a Kentucky Geological Survey layer intersecting a lon/lat box as
+/// one WGS84 GeoJSON FeatureCollection (paged, 2,000 per request).
+pub fn fetch_kgs(layer: KgsLayer, bbox: [f64; 4], dest: &Path) -> Result<usize> {
     let agent = agent();
+    let (url, fields) = layer.url_fields();
     let geometry = format!("{},{},{},{}", bbox[0], bbox[1], bbox[2], bbox[3]);
     let page = 2000;
     let mut features: Vec<serde_json::Value> = Vec::new();
     loop {
         let offset = features.len().to_string();
         let mut resp = agent
-            .get(KGS_SINKHOLES)
+            .get(&url)
             .query("where", "1=1")
             .query("geometry", &geometry)
             .query("geometryType", "esriGeometryEnvelope")
             .query("inSR", "4326")
             .query("spatialRel", "esriSpatialRelIntersects")
-            .query("outFields", "SinkholeID,County,Area_sqft,Method,Field_Veri")
+            .query("outFields", fields)
             .query("outSR", "4326")
             .query("orderByFields", "OBJECTID")
             .query("resultOffset", &offset)
             .query("resultRecordCount", page.to_string())
             .query("f", "geojson")
             .call()
-            .context("querying the KGS LiDAR Sinkholes service")?;
+            .with_context(|| format!("querying {url}"))?;
         let v: serde_json::Value =
             serde_json::from_reader(resp.body_mut().with_config().limit(500_000_000).reader())?;
         if let Some(err) = v.get("error") {
@@ -185,7 +215,7 @@ pub fn fetch_kgs_sinkholes(bbox: [f64; 4], dest: &Path) -> Result<usize> {
             || v["properties"]["exceededTransferLimit"]
                 .as_bool()
                 .unwrap_or(false);
-        eprintln!("{} sinkholes so far", features.len());
+        eprintln!("{} features so far", features.len());
         if n == 0 || (!more && n < page) {
             break;
         }
