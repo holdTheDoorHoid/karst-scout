@@ -3,7 +3,7 @@
 # build the private map. Safe to stop (Ctrl-C) and start again: finished jobs
 # are skipped. See docs/RUN_LOCAL.md.
 #
-# Usage: scripts/run_region.sh [ky|tn|map|all]   (default: all)
+# Usage: scripts/run_region.sh [ky|tn|oh|map|all]   (default: all)
 # Environment:
 #   RUN_DIR   folder holding the unpacked run inputs (default: ./run)
 #   WORKERS   parallel workers (default: number of CPU cores)
@@ -53,9 +53,17 @@ if [ "$STEP" = tn ] || [ "$STEP" = all ]; then
   run_jobs tn_jobs.tsv tn_out --model ky_terrain.json --openings tn_caves.geojson --factor 1
 fi
 
+if [ "$STEP" = oh ]; then
+  # Ohio: USGS 3DEP 1 m on a hand-drawn carbonate karst mask (Bellevue-Castalia,
+  # west-central Silurian belt, Columbus Limestone, Adams/Highland), nearest
+  # known cave areas first, terrain-only model; known caves from OpenStreetMap.
+  run_jobs oh_jobs.tsv oh_out --model ky_terrain.json --openings oh_caves.geojson --factor 1
+fi
+
 if [ "$STEP" = map ] || [ "$STEP" = all ]; then
   runs=(--run ky_out=Kentucky)
   [ -d tn_out ] && runs+=(--run tn_out=Tennessee)
+  [ -d oh_out ] && runs+=(--run oh_out=Ohio --known oh_caves.geojson)
   "$BIN" region-map "${runs[@]}" --known openings.geojson --known tn_caves.geojson \
     --title "Kentucky and Tennessee cave map" -o cave-map.html
   echo "Map written to $RUN_DIR/cave-map.html (private: it holds candidate cave locations)."
