@@ -1,0 +1,3 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Balcones escarpment and eastern Edwards Plateau"},"geometry":{"type":"Polygon","coordinates":[[[-99.05,29.30],[-98.30,29.30],[-97.85,29.80],[-97.55,30.30],[-97.42,30.95],[-97.80,31.05],[-98.00,30.50],[-98.30,30.05],[-98.80,29.80],[-99.10,29.55],[-99.05,29.30]]]}}
+]}
