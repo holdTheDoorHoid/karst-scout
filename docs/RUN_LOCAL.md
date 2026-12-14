@@ -1,7 +1,7 @@
 # Running the Kentucky and Tennessee cave map on your own computer
 
 This picks up the state-wide run started in the cloud on 2026-12-14. Kentucky
-was about 57% done (1,060 of 1,867 jobs) when it was handed over. The finished
+was about 57% done (1,069 of 1,867 jobs) when it was handed over. The finished
 jobs come with the run inputs, so your computer only does the rest.
 
 ## What you need
@@ -31,19 +31,20 @@ cargo build --release
 
 ## 2. Get the run inputs and finished results
 
-Download these two files from the project's files (Library) under
+Download these files from the project's files (Library) under
 `build/handover/`:
 
-* `karst-run-inputs.tar.gz`: models, job lists and the public label layers.
-* `ky-results-partial.tar`: the Kentucky jobs that are already done.
+* `karst-run-inputs.tar.gz`: models, job lists, the public label layers, the
+  Kentucky tile grid and karst mask, and the Tennessee tile index.
+* `ky-results-partial.tar.gz.part00` to `part03`: the Kentucky jobs that are
+  already done (split into four parts because of a file size limit).
 
-Unpack both into a folder called `run` inside the repository. The `.gitignore`
-keeps that data out of git.
+Unpack them into a folder called `run` inside the repository.
 
 ```sh
 mkdir run
 tar -xzf ~/Downloads/karst-run-inputs.tar.gz -C run
-tar -xf ~/Downloads/ky-results-partial.tar -C run
+cat ~/Downloads/ky-results-partial.tar.gz.part0* | tar -xzf - -C run
 ls run   # ky_jobs.tsv tn_jobs.tsv ky_model.json ky_terrain.json openings.geojson ... ky_out/
 ```
 
