@@ -3,7 +3,7 @@
 # build the private map. Safe to stop (Ctrl-C) and start again: finished jobs
 # are skipped. See docs/RUN_LOCAL.md.
 #
-# Usage: scripts/run_region.sh [ky|tn|map|all]   (default: all)
+# Usage: scripts/run_region.sh [ky|tn|al|map|all]   (default: all; al is not in all)
 # Environment:
 #   RUN_DIR   folder holding the unpacked run inputs (default: ./run)
 #   WORKERS   parallel workers (default: number of CPU cores)
@@ -53,10 +53,22 @@ if [ "$STEP" = tn ] || [ "$STEP" = all ]; then
   run_jobs tn_jobs.tsv tn_out --model ky_terrain.json --openings tn_caves.geojson --factor 1
 fi
 
+if [ "$STEP" = al ]; then
+  # Alabama: USGS 3DEP 1 m, north Alabama (UTM northing >= 3,700 km), jobs
+  # ordered nearest Jackson County first, terrain-only model as for Tennessee.
+  run_jobs al_jobs.tsv al_out --model ky_terrain.json --openings al_caves.geojson --factor 1
+fi
+
 if [ "$STEP" = map ] || [ "$STEP" = all ]; then
-  runs=(--run ky_out=Kentucky)
+  runs=()
+  [ -d ky_out ] && runs+=(--run ky_out=Kentucky)
   [ -d tn_out ] && runs+=(--run tn_out=Tennessee)
-  "$BIN" region-map "${runs[@]}" --known openings.geojson --known tn_caves.geojson \
-    --title "Kentucky and Tennessee cave map" -o cave-map.html
+  [ -d al_out ] && runs+=(--run al_out=Alabama)
+  known=()
+  for k in openings.geojson tn_caves.geojson al_caves.geojson; do
+    [ -f "$k" ] && known+=(--known "$k")
+  done
+  "$BIN" region-map "${runs[@]}" "${known[@]}" \
+    --title "Cave map" -o cave-map.html
   echo "Map written to $RUN_DIR/cave-map.html (private: it holds candidate cave locations)."
 fi
