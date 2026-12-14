@@ -57,7 +57,7 @@ fn download(agent: &Agent, url: &str, dest: &Path) -> Result<()> {
     Ok(())
 }
 
-fn to_web_mercator(lon: f64, lat: f64) -> (f64, f64) {
+pub fn to_web_mercator(lon: f64, lat: f64) -> (f64, f64) {
     let r = 6_378_137.0;
     (
         lon.to_radians() * r,
@@ -66,7 +66,7 @@ fn to_web_mercator(lon: f64, lat: f64) -> (f64, f64) {
 }
 
 /// Envelope (minx, maxx, miny, maxy) from a GeoPackage geometry blob header.
-fn gpkg_envelope(blob: &[u8]) -> Option<[f64; 4]> {
+pub fn gpkg_envelope(blob: &[u8]) -> Option<[f64; 4]> {
     if blob.len() < 40 || &blob[0..2] != b"GP" {
         return None;
     }

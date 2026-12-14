@@ -3,6 +3,7 @@
 mod entrances;
 mod fetch;
 mod maphtml;
+mod region;
 mod usgs3dep;
 
 use std::path::{Path, PathBuf};
@@ -59,6 +60,89 @@ enum Cmd {
     /// Write a single-file HTML map of known openings, suspected openings and
     /// a heat map of the best chances (keep it private).
     MapHtml(MapHtmlArgs),
+    /// Plan a region run: KyFromAbove tiles near karst rock, grouped in blocks.
+    RegionPlan(RegionPlanArgs),
+    /// Score every cell of a region with the entrance model, job by job
+    /// (download, score, delete). Restartable: finished jobs are skipped.
+    RegionRun(RegionRunArgs),
+}
+
+#[derive(Args)]
+struct RegionPlanArgs {
+    /// KyFromAbove DEM tile grid (GeoPackage with tilename, aws_url).
+    #[arg(long, required_unless_present = "usgs_index")]
+    ky_grid: Option<PathBuf>,
+    /// Or a USGS 3DEP 1 m tile index CSV from `fetch-3dep` (one job per tile).
+    #[arg(long)]
+    usgs_index: Option<PathBuf>,
+    /// Cache of 3DEP tile EPSG codes (CSV), read from the files when missing.
+    #[arg(long)]
+    epsg_cache: Option<PathBuf>,
+    /// Skip 3DEP tiles lying wholly west of this longitude.
+    #[arg(long, allow_hyphen_values = true)]
+    west_limit_lon: Option<f64>,
+    /// Karst polygons (WGS84 GeoJSON), e.g. the KGS karst potential map.
+    #[arg(long)]
+    mask: Option<PathBuf>,
+    /// Property of the mask polygons that marks karst.
+    #[arg(long, default_value = "KARST")]
+    mask_field: String,
+    /// Values of that property that count as karst (comma separated).
+    #[arg(long, default_value = "INTENSE,PRONE", value_delimiter = ',')]
+    mask_values: Vec<String>,
+    /// Keep tiles within this distance of karst, metres.
+    #[arg(long, default_value_t = 2000.0)]
+    buffer_m: f64,
+    /// Tiles per block side.
+    #[arg(long, default_value_t = 4)]
+    block: u32,
+    #[arg(short, long)]
+    out: PathBuf,
+}
+
+#[derive(Args)]
+struct RegionRunArgs {
+    /// Jobs file from `region-plan`.
+    #[arg(long)]
+    jobs: PathBuf,
+    /// Model from `entrance-train`.
+    #[arg(long)]
+    model: PathBuf,
+    /// Known openings (WGS84 GeoJSON points), for distance to the nearest known.
+    #[arg(long)]
+    openings: PathBuf,
+    /// Sinkholes and springs, needed when the model uses context features.
+    #[arg(long)]
+    sinkholes: Option<PathBuf>,
+    #[arg(long)]
+    springs: Option<PathBuf>,
+    /// This process runs jobs i, i+n, i+2n, ... given as i/n.
+    #[arg(long, default_value = "0/1")]
+    shard: String,
+    /// Scratch directory for downloads.
+    #[arg(long)]
+    work: PathBuf,
+    /// Output directory (keep it outside the git repository).
+    #[arg(short, long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 2)]
+    factor: usize,
+    /// Window size (cells after downsampling) and overlap margin.
+    #[arg(long, default_value_t = 2500)]
+    window: usize,
+    #[arg(long, default_value_t = 160)]
+    margin: usize,
+    #[arg(long, default_value_t = 3)]
+    stride: usize,
+    /// Heat-map bin size, metres.
+    #[arg(long, default_value_t = 30.0)]
+    bin_m: f64,
+    #[arg(long, default_value_t = 30.0)]
+    min_sep_m: f64,
+    #[arg(long, default_value_t = 0.3)]
+    min_score: f64,
+    #[arg(long, default_value_t = 10.0)]
+    cands_per_km2: f64,
 }
 
 #[derive(Args)]
@@ -402,6 +486,57 @@ fn main() -> Result<()> {
         Cmd::EntranceTrain(a) => run_entrance_train(a),
         Cmd::EntranceMap(a) => run_entrance_map(a),
         Cmd::EntranceEval(a) => run_entrance_eval(a),
+        Cmd::RegionPlan(a) => {
+            let mask = match &a.mask {
+                Some(m) => Some(region::Mask::from_geojson(
+                    m,
+                    &a.mask_field,
+                    &a.mask_values,
+                    250.0,
+                )?),
+                None => None,
+            };
+            let jobs = match (&a.ky_grid, &a.usgs_index) {
+                (Some(g), _) => region::plan_ky(g, mask.as_ref(), a.buffer_m, a.block)?,
+                (None, Some(i)) => {
+                    let cache = a
+                        .epsg_cache
+                        .clone()
+                        .unwrap_or_else(|| i.with_extension("epsg.csv"));
+                    region::plan_3dep(i, &cache, mask.as_ref(), a.buffer_m, a.west_limit_lon)?
+                }
+                _ => bail!("give --ky-grid or --usgs-index"),
+            };
+            region::write_jobs(&a.out, &jobs)?;
+            Ok(())
+        }
+        Cmd::RegionRun(a) => {
+            let (i, n) = a
+                .shard
+                .split_once('/')
+                .and_then(|(i, n)| Some((i.parse().ok()?, n.parse().ok()?)))
+                .context("--shard must look like 0/3")?;
+            let jobs = region::read_jobs(&a.jobs)?;
+            let model = Model::load(&a.model)?;
+            let src = region::ContextSource {
+                openings: a.openings.clone(),
+                sinkholes: a.sinkholes.clone(),
+                springs: a.springs.clone(),
+            };
+            let p = region::RunParams {
+                work: a.work.clone(),
+                out: a.out.clone(),
+                factor: a.factor,
+                window: a.window,
+                margin: a.margin,
+                stride: a.stride,
+                bin_m: a.bin_m,
+                min_sep_m: a.min_sep_m,
+                min_score: a.min_score,
+                cands_per_km2: a.cands_per_km2,
+            };
+            region::run(&jobs, (i, n), &model, &src, &p)
+        }
         Cmd::MapHtml(a) => {
             let k: Vec<&Path> = a.known.iter().map(|p| p.as_path()).collect();
             let c: Vec<&Path> = a.candidates.iter().map(|p| p.as_path()).collect();

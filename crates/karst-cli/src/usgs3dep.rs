@@ -259,3 +259,100 @@ pub fn fetch_windows(
     }
     Ok(written)
 }
+
+/// EPSG code of a 3DEP tile, read from its GeoTIFF keys with one ranged GET
+/// of the file head (the older `USGS_one_meter_` names do not carry the UTM
+/// zone).
+pub fn remote_epsg(key: &str) -> Result<u32> {
+    let mut resp = agent()
+        .get(format!("{BUCKET}/{key}"))
+        .header("Range", "bytes=0-262143")
+        .call()
+        .with_context(|| format!("GET head of {key}"))?;
+    let mut buf = Vec::new();
+    std::io::Read::read_to_end(
+        &mut resp.body_mut().with_config().limit(1 << 20).reader(),
+        &mut buf,
+    )?;
+    epsg_from_tiff_head(&buf).with_context(|| format!("no EPSG in {key}"))
+}
+
+/// Projected CRS from the GeoKeyDirectory (or the GeoAscii citation) of a
+/// classic little/big-endian TIFF whose first IFD lies in `b`.
+pub fn epsg_from_tiff_head(b: &[u8]) -> Option<u32> {
+    let le = match b.get(0..2)? {
+        b"II" => true,
+        b"MM" => false,
+        _ => return None,
+    };
+    let u16_at = |o: usize| -> Option<u16> {
+        let s: [u8; 2] = b.get(o..o + 2)?.try_into().ok()?;
+        Some(if le {
+            u16::from_le_bytes(s)
+        } else {
+            u16::from_be_bytes(s)
+        })
+    };
+    let u32_at = |o: usize| -> Option<u32> {
+        let s: [u8; 4] = b.get(o..o + 4)?.try_into().ok()?;
+        Some(if le {
+            u32::from_le_bytes(s)
+        } else {
+            u32::from_be_bytes(s)
+        })
+    };
+    if u16_at(2)? != 42 {
+        return None;
+    }
+    let ifd = u32_at(4)? as usize;
+    let n = u16_at(ifd)? as usize;
+    let (mut keys, mut ascii) = (None, None);
+    for i in 0..n {
+        let e = ifd + 2 + i * 12;
+        let (tag, count) = (u16_at(e)?, u32_at(e + 4)? as usize);
+        let data = if count * if tag == 34737 { 1 } else { 2 } <= 4 {
+            e + 8
+        } else {
+            u32_at(e + 8)? as usize
+        };
+        match tag {
+            34735 => keys = Some((data, count)),
+            34737 => ascii = b.get(data..data + count),
+            _ => {}
+        }
+    }
+    if let Some((off, count)) = keys {
+        let n_keys = u16_at(off + 6)? as usize;
+        for k in 0..n_keys.min(count / 4) {
+            let o = off + 8 + k * 8;
+            if u16_at(o)? == 3072 && u16_at(o + 2)? == 0 {
+                let v = u16_at(o + 6)? as u32;
+                if v != 32767 {
+                    return Some(v);
+                }
+            }
+        }
+    }
+    // Fall back to "NAD83 / UTM zone 16N" style citations.
+    let text = String::from_utf8_lossy(ascii?).to_lowercase();
+    let i = text.find("utm zone ")? + 9;
+    let zone: u32 = text[i..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .ok()?;
+    if text.contains("nad83")
+        || text.contains("nad 83")
+        || text.contains("north american datum 1983")
+    {
+        Some(26900 + zone)
+    } else {
+        None
+    }
+}
+
+/// Year in a project name, for picking the newest survey.
+pub fn project_year(project: &str) -> u32 {
+    year(project)
+}

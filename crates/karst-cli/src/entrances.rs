@@ -136,6 +136,17 @@ impl PointContext {
         })
     }
 
+    /// Distance in metres to the nearest known opening.
+    pub fn nearest_opening_m(&self, p: [f64; 2]) -> f64 {
+        self.openings_tree
+            .nearest_neighbor(&p)
+            .map(|q| {
+                let g = q.geom();
+                (g[0] - p[0]).hypot(g[1] - p[1])
+            })
+            .unwrap_or(f64::INFINITY)
+    }
+
     fn features(&self, p: [f64; 2]) -> [f64; 3] {
         let d = |t: &RTree<Pt>| {
             t.nearest_neighbor(&p)
@@ -288,30 +299,40 @@ impl Tile {
         let full = load_dem(&[path.to_path_buf()], None, None)?;
         let dem = entrance::downsample(&full, factor);
         drop(full);
-        let filled = priority_flood_fill(&dem);
-        let mut stack = entrance::compute(&dem, &filled);
         let name = path
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_default();
+        let mut tile = Tile::from_dem(name, dem);
         if let Some(pc) = pc {
-            stack.layers.extend(pc.layers(&name, &dem)?);
+            let l = pc.layers(&tile.name, &tile.dem)?;
+            tile.stack.layers.extend(l);
+            tile.has_pc = true;
         }
         if let Some(geo) = geo {
-            stack.layers.extend(geo.layers(&name, &dem)?);
+            let l = geo.layers(&tile.name, &tile.dem)?;
+            tile.stack.layers.extend(l);
+            tile.has_geo = true;
         }
-        Ok(Tile {
+        Ok(tile)
+    }
+
+    /// Terrain features for a DEM already at the working resolution.
+    pub fn from_dem(name: String, dem: Raster<f32>) -> Tile {
+        let filled = priority_flood_fill(&dem);
+        let stack = entrance::compute(&dem, &filled);
+        Tile {
             name,
-            has_pc: pc.is_some(),
-            has_geo: geo.is_some(),
+            has_pc: false,
+            has_geo: false,
             unit_m: dem.georef.xy_unit_m,
             dem,
             stack,
-        })
+        }
     }
 
     /// Cell centre in metres.
-    fn xy_m(&self, idx: usize) -> [f64; 2] {
+    pub fn xy_m(&self, idx: usize) -> [f64; 2] {
         let (c, r) = (idx % self.dem.width, idx / self.dem.width);
         let (x, y) = self.dem.gt.cell_center(c as f64, r as f64);
         [x * self.unit_m, y * self.unit_m]
@@ -331,7 +352,7 @@ impl Tile {
     }
 
     /// Feature row: raster features then context features.
-    fn row(&self, idx: usize, ctx: &PointContext) -> Option<Vec<f64>> {
+    pub fn row(&self, idx: usize, ctx: &PointContext) -> Option<Vec<f64>> {
         let mut v = self.stack.row(idx);
         if v.iter().any(|x| !x.is_finite()) {
             return None;
@@ -688,6 +709,24 @@ pub fn load_context(
 ) -> Result<PointContext> {
     let probe = load_dem(&[first_tile.to_path_buf()], None, None)?;
     let epsg = probe.georef.epsg.context("tile has no EPSG code")?;
+    load_context_epsg(
+        epsg,
+        probe.georef.xy_unit_m,
+        openings,
+        Some(sinkholes),
+        Some(springs),
+    )
+}
+
+/// Point context projected into `epsg` (map units of `unit_m` metres).
+/// `sinkholes` and `springs` may be absent (terrain-only models).
+pub fn load_context_epsg(
+    epsg: u32,
+    unit_m: f64,
+    openings: &Path,
+    sinkholes: Option<&Path>,
+    springs: Option<&Path>,
+) -> Result<PointContext> {
     let conv = Converter::from_epsg(epsg)?;
     let ops: Vec<Opening> = read_points(openings, Some("kind"))?
         .into_iter()
@@ -697,15 +736,16 @@ pub fn load_context(
             kind: kind_code(&k),
         })
         .collect();
-    let sk: Vec<(f64, f64)> = read_points(sinkholes, None)?
-        .into_iter()
-        .map(|(x, y, _)| (x, y))
-        .collect();
-    let sp: Vec<(f64, f64)> = read_points(springs, None)?
-        .into_iter()
-        .map(|(x, y, _)| (x, y))
-        .collect();
-    PointContext::new(&conv, probe.georef.xy_unit_m, &ops, &sk, &sp)
+    let pts = |p: Option<&Path>| -> Result<Vec<(f64, f64)>> {
+        Ok(match p {
+            Some(p) => read_points(p, None)?
+                .into_iter()
+                .map(|(x, y, _)| (x, y))
+                .collect(),
+            None => Vec::new(),
+        })
+    };
+    PointContext::new(&conv, unit_m, &ops, &pts(sinkholes)?, &pts(springs)?)
 }
 
 pub struct CvParams {

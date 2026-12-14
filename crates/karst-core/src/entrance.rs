@@ -140,100 +140,200 @@ pub fn box_mean(z: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     out
 }
 
+/// NaN-ignoring max (or min).
+#[inline]
+fn pick_ext(a: f32, b: f32, max: bool) -> f32 {
+    if a.is_nan() {
+        b
+    } else if b.is_nan() {
+        a
+    } else if max {
+        a.max(b)
+    } else {
+        a.min(b)
+    }
+}
+
+/// Running max/min over windows `[i - r, i + r]` (clipped) of `src`, written
+/// to `out`, in O(1) per element (van Herk / Gil-Werman). `pre` and `suf` are
+/// scratch buffers of `src.len()`.
+fn line_extreme(
+    src: &[f32],
+    out: &mut [f32],
+    r: usize,
+    max: bool,
+    pre: &mut [f32],
+    suf: &mut [f32],
+) {
+    let n = src.len();
+    let blk = 2 * r + 1;
+    for b0 in (0..n).step_by(blk) {
+        let b1 = (b0 + blk).min(n);
+        let mut m = f32::NAN;
+        for i in b0..b1 {
+            m = pick_ext(m, src[i], max);
+            pre[i] = m;
+        }
+        let mut m = f32::NAN;
+        for i in (b0..b1).rev() {
+            m = pick_ext(m, src[i], max);
+            suf[i] = m;
+        }
+    }
+    for (i, o) in out.iter_mut().enumerate().take(n) {
+        let lo = i.saturating_sub(r);
+        let hi = (i + r).min(n - 1);
+        // Window [lo, hi] spans at most two blocks: suffix of lo's block and
+        // prefix of hi's block (identical when both lie in one block).
+        *o = if lo / blk == hi / blk {
+            // Entirely in one block: lo is the block start or hi the block
+            // end only at the clipped edges; fall back to a direct scan.
+            if lo % blk == 0 {
+                pre[hi]
+            } else if hi % blk == blk - 1 || hi == n - 1 {
+                suf[lo]
+            } else {
+                src[lo..=hi]
+                    .iter()
+                    .fold(f32::NAN, |a, v| pick_ext(a, *v, max))
+            }
+        } else {
+            pick_ext(suf[lo], pre[hi], max)
+        };
+    }
+}
+
 /// Separable box max (or min, with `max = false`) of radius `r` cells, ignoring NaN.
 pub fn box_extreme(z: &[f32], w: usize, h: usize, r: usize, max: bool) -> Vec<f32> {
-    let pick = |a: f32, b: f32| {
-        if a.is_nan() {
-            b
-        } else if b.is_nan() {
-            a
-        } else if max {
-            a.max(b)
-        } else {
-            a.min(b)
-        }
-    };
     let mut tmp = vec![f32::NAN; w * h];
-    tmp.par_chunks_mut(w).enumerate().for_each(|(row, line)| {
-        let src = &z[row * w..(row + 1) * w];
-        for (col, o) in line.iter_mut().enumerate() {
-            let mut m = f32::NAN;
-            for v in &src[col.saturating_sub(r)..(col + r + 1).min(w)] {
-                m = pick(m, *v);
-            }
-            *o = m;
-        }
-    });
+    tmp.par_chunks_mut(w).enumerate().for_each_init(
+        || (vec![0f32; w], vec![0f32; w]),
+        |(pre, suf), (row, line)| {
+            line_extreme(&z[row * w..(row + 1) * w], line, r, max, pre, suf);
+        },
+    );
+    // Columns: process in strips of 64 columns for cache use.
     let mut out = vec![f32::NAN; w * h];
-    out.par_chunks_mut(w).enumerate().for_each(|(row, line)| {
-        for rr in row.saturating_sub(r)..(row + r + 1).min(h) {
-            let src = &tmp[rr * w..(rr + 1) * w];
-            for (o, v) in line.iter_mut().zip(src) {
-                *o = pick(*o, *v);
+    let strips: Vec<(usize, Vec<f32>)> = (0..w.div_ceil(64))
+        .into_par_iter()
+        .map(|s| {
+            let (c0, c1) = (s * 64, ((s + 1) * 64).min(w));
+            let (mut col, mut res) = (vec![0f32; h], vec![0f32; h]);
+            let (mut pre, mut suf) = (vec![0f32; h], vec![0f32; h]);
+            let mut strip = vec![0f32; (c1 - c0) * h];
+            for c in c0..c1 {
+                for (rr, v) in col.iter_mut().enumerate() {
+                    *v = tmp[rr * w + c];
+                }
+                line_extreme(&col, &mut res, r, max, &mut pre, &mut suf);
+                strip[(c - c0) * h..(c - c0 + 1) * h].copy_from_slice(&res);
+            }
+            (c0, strip)
+        })
+        .collect();
+    for (c0, strip) in strips {
+        let n = strip.len() / h;
+        for k in 0..n {
+            for rr in 0..h {
+                out[rr * w + c0 + k] = strip[k * h + rr];
             }
         }
-    });
+    }
     out
 }
 
 /// Openness and sky-view factor from 8 horizon scans out to `r` cells.
 /// Returns (negative openness, positive openness, sky-view factor), in degrees
 /// for openness (Yokoyama et al. 2002) and 0-1 for SVF (Zakšek et al. 2011).
+#[cfg(test)]
 fn openness(z: &[f32], w: usize, h: usize, r: usize, cell_m: f32) -> [Vec<f32>; 3] {
-    let mut neg = vec![f32::NAN; w * h];
-    let mut pos = vec![f32::NAN; w * h];
-    let mut svf = vec![f32::NAN; w * h];
-    let rows: Vec<(usize, Vec<[f32; 3]>)> = (0..h)
+    let [a, _] = openness_pair(z, w, h, [r, r], cell_m);
+    a
+}
+
+/// Openness and SVF for two scan radii in one pass (the shorter scan is a
+/// prefix of the longer one). Horizon angles are compared as slopes and
+/// turned into angles once per direction, which gives the same result as
+/// taking the arctangent at every step because arctangent is monotonic.
+fn openness_pair(
+    z: &[f32],
+    w: usize,
+    h: usize,
+    radii: [usize; 2],
+    cell_m: f32,
+) -> [[Vec<f32>; 3]; 2] {
+    let rmax = radii[0].max(radii[1]);
+    let rows: Vec<Vec<[f32; 6]>> = (0..h)
         .into_par_iter()
         .map(|row| {
-            let mut line = vec![[f32::NAN; 3]; w];
+            let mut line = vec![[f32::NAN; 6]; w];
             for (col, o) in line.iter_mut().enumerate() {
                 let zc = z[row * w + col];
                 if zc.is_nan() {
                     continue;
                 }
-                let (mut sn, mut sp, mut ss, mut nd) = (0f32, 0f32, 0f32, 0);
+                let mut acc = [[0f32; 3]; 2];
+                let mut nd = [0u32; 2];
                 for (dc, dr) in NEIGHBOURS {
                     let step = cell_m * ((dc * dc + dr * dr) as f32).sqrt();
                     let (mut hi, mut lo) = (f32::NEG_INFINITY, f32::INFINITY);
-                    for k in 1..=r as isize {
+                    let mut snap = [(f32::NEG_INFINITY, f32::INFINITY); 2];
+                    for k in 1..=rmax as isize {
                         let (c, rr) = (col as isize + dc * k, row as isize + dr * k);
                         if c < 0 || rr < 0 || c >= w as isize || rr >= h as isize {
                             break;
                         }
                         let v = z[rr as usize * w + c as usize];
-                        if v.is_nan() {
-                            continue;
+                        if !v.is_nan() {
+                            let t = (v - zc) / (step * k as f32);
+                            hi = hi.max(t);
+                            lo = lo.min(t);
                         }
-                        let a = ((v - zc) / (step * k as f32)).atan();
-                        hi = hi.max(a);
-                        lo = lo.min(a);
+                        for (j, sn) in snap.iter_mut().enumerate() {
+                            if k as usize <= radii[j] {
+                                *sn = (hi, lo);
+                            }
+                        }
                     }
-                    if hi.is_finite() {
-                        let half_pi = std::f32::consts::FRAC_PI_2;
-                        sp += half_pi - hi;
-                        sn += half_pi + lo;
-                        ss += 1.0 - hi.max(0.0).sin();
-                        nd += 1;
+                    for j in 0..2 {
+                        let (hi, lo) = snap[j];
+                        if hi.is_finite() {
+                            let (hi, lo) = (hi.atan(), lo.atan());
+                            let half_pi = std::f32::consts::FRAC_PI_2;
+                            acc[j][1] += half_pi - hi;
+                            acc[j][0] += half_pi + lo;
+                            acc[j][2] += 1.0 - hi.max(0.0).sin();
+                            nd[j] += 1;
+                        }
                     }
                 }
-                if nd > 0 {
-                    let n = nd as f32;
-                    *o = [(sn / n).to_degrees(), (sp / n).to_degrees(), ss / n];
+                for j in 0..2 {
+                    if nd[j] > 0 {
+                        let n = nd[j] as f32;
+                        o[3 * j] = (acc[j][0] / n).to_degrees();
+                        o[3 * j + 1] = (acc[j][1] / n).to_degrees();
+                        o[3 * j + 2] = acc[j][2] / n;
+                    }
                 }
             }
-            (row, line)
+            line
         })
         .collect();
-    for (row, line) in rows {
+    let mut out: [[Vec<f32>; 3]; 2] = Default::default();
+    for v in out.iter_mut().flatten() {
+        *v = vec![f32::NAN; w * h];
+    }
+    for (row, line) in rows.into_iter().enumerate() {
         for (col, v) in line.into_iter().enumerate() {
             let i = row * w + col;
-            neg[i] = v[0];
-            pos[i] = v[1];
-            svf[i] = v[2];
+            for j in 0..2 {
+                for q in 0..3 {
+                    out[j][q][i] = v[3 * j + q];
+                }
+            }
         }
     }
-    [neg, pos, svf]
+    out
 }
 
 /// D8 flow accumulation (cells, including itself) on the unfilled DEM: flow
@@ -331,8 +431,8 @@ pub fn compute(dem: &Raster<f32>, filled: &Raster<f32>) -> FeatureStack {
     let ext = |m: f32, max: bool| box_extreme(z, w, h, cells(m), max);
     let below_max = |m: f32| sub(&ext(m, true), z);
     let above_min = |m: f32| sub(z, &ext(m, false));
-    let [neg10, pos10, svf10] = openness(z, w, h, cells(10.0), cell);
-    let [neg30, pos30, _] = openness(z, w, h, cells(30.0), cell);
+    let [[neg10, pos10, svf10], [neg30, pos30, _]] =
+        openness_pair(z, w, h, [cells(10.0), cells(30.0)], cell);
 
     let k = cells(3.0);
     let mut curv = vec![f32::NAN; w * h];
@@ -437,6 +537,120 @@ mod tests {
         assert!(neg[centre] > 90.0);
         let acc = flow_accumulation(&z, w, h);
         assert_eq!(acc[centre], (w * h) as f32);
+    }
+
+    fn rand_grid(w: usize, h: usize, seed: u64) -> Vec<f32> {
+        let mut x = seed;
+        (0..w * h)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                if x.is_multiple_of(23) {
+                    f32::NAN
+                } else {
+                    (x % 1000) as f32 / 10.0
+                }
+            })
+            .collect()
+    }
+
+    fn naive_extreme(z: &[f32], w: usize, h: usize, r: usize, max: bool) -> Vec<f32> {
+        let mut out = vec![f32::NAN; w * h];
+        for row in 0..h {
+            for col in 0..w {
+                let mut m = f32::NAN;
+                for rr in row.saturating_sub(r)..(row + r + 1).min(h) {
+                    for cc in col.saturating_sub(r)..(col + r + 1).min(w) {
+                        m = pick_ext(m, z[rr * w + cc], max);
+                    }
+                }
+                out[row * w + col] = m;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn fast_box_extreme_matches_naive() {
+        for (w, h, r) in [(37, 29, 1), (37, 29, 4), (70, 130, 9), (5, 3, 7)] {
+            let z = rand_grid(w, h, (w * h + r) as u64);
+            for max in [true, false] {
+                let a = box_extreme(&z, w, h, r, max);
+                let b = naive_extreme(&z, w, h, r, max);
+                for (x, y) in a.iter().zip(&b) {
+                    assert!(x == y || (x.is_nan() && y.is_nan()), "{x} vs {y}");
+                }
+            }
+        }
+    }
+
+    /// The original per-step arctangent scan.
+    fn naive_openness(z: &[f32], w: usize, h: usize, r: usize, cell_m: f32) -> [Vec<f32>; 3] {
+        let mut out = [
+            vec![f32::NAN; w * h],
+            vec![f32::NAN; w * h],
+            vec![f32::NAN; w * h],
+        ];
+        for row in 0..h {
+            for col in 0..w {
+                let zc = z[row * w + col];
+                if zc.is_nan() {
+                    continue;
+                }
+                let (mut sn, mut sp, mut ss, mut nd) = (0f32, 0f32, 0f32, 0);
+                for (dc, dr) in NEIGHBOURS {
+                    let step = cell_m * ((dc * dc + dr * dr) as f32).sqrt();
+                    let (mut hi, mut lo) = (f32::NEG_INFINITY, f32::INFINITY);
+                    for k in 1..=r as isize {
+                        let (c, rr) = (col as isize + dc * k, row as isize + dr * k);
+                        if c < 0 || rr < 0 || c >= w as isize || rr >= h as isize {
+                            break;
+                        }
+                        let v = z[rr as usize * w + c as usize];
+                        if v.is_nan() {
+                            continue;
+                        }
+                        let a = ((v - zc) / (step * k as f32)).atan();
+                        hi = hi.max(a);
+                        lo = lo.min(a);
+                    }
+                    if hi.is_finite() {
+                        let half_pi = std::f32::consts::FRAC_PI_2;
+                        sp += half_pi - hi;
+                        sn += half_pi + lo;
+                        ss += 1.0 - hi.max(0.0).sin();
+                        nd += 1;
+                    }
+                }
+                if nd > 0 {
+                    let n = nd as f32;
+                    let i = row * w + col;
+                    out[0][i] = (sn / n).to_degrees();
+                    out[1][i] = (sp / n).to_degrees();
+                    out[2][i] = ss / n;
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn one_pass_openness_matches_per_step_scan() {
+        let (w, h) = (41, 33);
+        let z = rand_grid(w, h, 7);
+        let pair = openness_pair(&z, w, h, [3, 11], 1.22);
+        for (j, r) in [3usize, 11].into_iter().enumerate() {
+            let want = naive_openness(&z, w, h, r, 1.22);
+            for q in 0..3 {
+                for (x, y) in pair[j][q].iter().zip(&want[q]) {
+                    assert!(
+                        (x - y).abs() <= 1e-4 * y.abs().max(1.0) || (x.is_nan() && y.is_nan()),
+                        "{x} vs {y}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
