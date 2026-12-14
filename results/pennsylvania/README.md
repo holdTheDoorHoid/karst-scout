@@ -1,6 +1,6 @@
 # Pennsylvania cave-entrance run
 
-Started in the cloud on 2026-12-14 (about 21:03 UTC). Results are committed here
+Started in the cloud on 2026-12-14 (about 20:57 UTC). Results are committed here
 about every 15 minutes while it runs.
 
 **Private data.** The `out/` files and `inputs/pa_caves.geojson` hold cave and
