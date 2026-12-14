@@ -79,10 +79,23 @@ CTX="--openings data/openings.geojson --sinkholes data/sinkholes.geojson --sprin
 ./target/release/karst entrance-samples data/tiles/*.tif $CTX -o out/samples.csv
 ./target/release/karst entrance-cv data/tiles/*.tif $CTX --samples out/samples.csv -o out/cv.json
 
+# Optional extra evidence: KyFromAbove point clouds and KGS bedrock geology
+# (add the same flags to every entrance-* command)
+EXTRA="--pc-cache cache/pc --geo-cache cache/geo"
+
 # Final model, then map the best spots on new tiles (keep the output private)
 ./target/release/karst entrance-train out/samples.csv -o out/entrance.model.json
 ./target/release/karst entrance-map new/*.tif $CTX --model out/entrance.model.json -o out/entrances.geojson
+
+# One-file HTML map: known openings, suspected openings, heat map (private)
+./target/release/karst map-html --known data/openings.geojson --candidates out/entrances.geojson -o out/map.html
+
+# Anywhere in the US: windows of USGS 3DEP 1 m DEM around points of interest
+./target/release/karst fetch-3dep --points sites.geojson --project-prefix TN_ --index cache/3dep_tn.csv -o data/tn
+./target/release/karst entrance-eval data/tn/*.tif $CTX --model out/entrance.model.json --factor 1 -o out/tn_eval.json
 ```
+
+`docs/NATIONWIDE.md` plans the run over all US karst and the private map.
 
 Outputs: `candidates.geojson` (points at each depression's deepest cell, all
 attributes as properties), `candidates.csv`, and with `--rasters`
@@ -101,6 +114,7 @@ one core of a small cloud machine.
 | `docs/PLAN.md` | Build plan, data sources and roadmap |
 | `docs/VALIDATION.md` | Validation log: benchmark, KGS sinkholes, OSM cave entrances |
 | `docs/ENTRANCES.md` | Cave entrance model: features, sampling and spatial validation |
+| `docs/NATIONWIDE.md` | Plan for the nationwide 3DEP run and the private cave map |
 
 ## Licence
 

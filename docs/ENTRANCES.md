@@ -89,6 +89,75 @@ What it says:
 * Flow accumulation is weak on its own (streams run everywhere), even though
   it is useful inside the model.
 
+## Point cloud and geology, 2026-12-14
+
+Two more evidence sources were added and tested with the same spatial CV
+(1,366 openings that have point-cloud coverage):
+
+* **Point cloud** (`--pc-cache`): KyFromAbove Phase 2 COPC tiles (about
+  100 MB each, read with the `las`/`laz` crates), binned onto the 1.2 m grid:
+  ground-return density and fraction, share of cells without ground returns
+  within 5 m, returns more than 1 m below the DEM, ASPRS class 7 low-noise
+  returns within 10 m (the mine-shaft cue of Herley et al.), and intensity
+  relative to the surroundings.
+* **Geology** (`--geo-cache`): KGS 1:24,000 dominant lithology, rasterised to
+  a carbonate weight, the carbonate share within 100 m and the signed
+  distance to the carbonate/non-carbonate contact.
+
+On their own the point-cloud features do carry signal (sample-level AUC:
+low-noise returns 0.66, no-ground share 0.61, ground fraction 0.35, that is
+0.65 inverted), but inside the model they add nothing measurable:
+
+| Model (all openings) | Median rank | Top 1% | Top 5% | Top 10% |
+|---|---|---|---|---|
+| Terrain | 2.9% | 36% | 61% | 72% |
+| Terrain + point cloud | 2.9% | 36% | 60% | 72% |
+| Terrain + point cloud + geology | 2.9% | 36% | 61% | 72% |
+| All, with sinkhole/spring context | **2.0%** | **39%** | **65%** | **75%** |
+
+| Caves only (192) | Median rank | Top 5% | Top 10% |
+|---|---|---|---|
+| Terrain | 6.2% | 48% | 54% |
+| Terrain + point cloud | 6.9% | 49% | 54% |
+| All, with context | **4.1%** | **53%** | **59%** |
+
+Reading: the point-cloud cues are already captured by the 1.2 m terrain
+(a cell with low-noise returns or no ground returns is almost always a
+steep pit or overhang that openness and local relief already flag), and the
+label positions (often 10-30 m off) are too coarse to reward metre-scale
+evidence. Geology at 1:24,000 varies too little within the tiles that hold
+known openings to separate them from their background; it may matter more
+for the nationwide run, to rank whole regions. The context features
+(distance to mapped sinkholes and springs) remain the one addition that
+clearly helps. Both options stay in the code; the default nationwide model
+should be terrain plus context where context exists.
+
+## Out-of-state test: Kentucky model on Tennessee 3DEP, 2026-12-14
+
+The terrain-only model trained on all Kentucky samples was applied without
+changes to USGS 3DEP 1 m DEMs in Tennessee (`karst fetch-3dep` windows of
+1,524 m around the 71 OpenStreetMap cave entrances in Tennessee; 39 entrances
+fall on windows with 1 m data; features at 1 m instead of 1.2 m).
+
+```
+karst fetch-3dep --points tn_caves.geojson --project-prefix TN_ --index tn_index.csv -o windows
+karst entrance-train samples.csv --terrain-only -o ky_terrain.json
+karst entrance-eval windows/*.tif --openings tn_caves.geojson <context> --model ky_terrain.json --factor 1 -o tn_eval.json
+```
+
+| Scorer | Median rank | Top 1% | Top 5% | Top 10% |
+|---|---|---|---|---|
+| Kentucky model, terrain only | 1.5% | 46% | 62% | 82% |
+| Positive openness alone | 0.4% | 59% | 69% | 69% |
+| Sky-view factor alone | 0.4% | 59% | 59% | 69% |
+| Fill depth alone | 4.4% | 28% | 51% | 54% |
+
+The model carries across the state line and data source with no loss
+(compare 2.8% median and 61% in the top 5% within Kentucky). On 1 m data,
+openness alone puts more entrances at the very top, but the model finds
+more of them within the top 10%. With 39 entrances these differences are
+within noise; the lesson is that 1 m 3DEP is good enough for this method.
+
 ## Mapping new candidates
 
 ```

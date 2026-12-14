@@ -2,6 +2,7 @@
 
 mod entrances;
 mod fetch;
+mod maphtml;
 mod usgs3dep;
 
 use std::path::{Path, PathBuf};
@@ -55,6 +56,23 @@ enum Cmd {
     /// Cut windows of USGS 3DEP 1 m DEM tiles around points (public bucket).
     #[command(name = "fetch-3dep")]
     Fetch3dep(Fetch3depArgs),
+    /// Write a single-file HTML map of known openings, suspected openings and
+    /// a heat map of the best chances (keep it private).
+    MapHtml(MapHtmlArgs),
+}
+
+#[derive(Args)]
+struct MapHtmlArgs {
+    /// Known openings (WGS84 GeoJSON points). Repeatable.
+    #[arg(long)]
+    known: Vec<PathBuf>,
+    /// Candidates from `entrance-map`. Repeatable.
+    #[arg(long, required = true)]
+    candidates: Vec<PathBuf>,
+    #[arg(long, default_value = "karst-scout cave map")]
+    title: String,
+    #[arg(short, long)]
+    out: PathBuf,
 }
 
 #[derive(Args)]
@@ -384,6 +402,13 @@ fn main() -> Result<()> {
         Cmd::EntranceTrain(a) => run_entrance_train(a),
         Cmd::EntranceMap(a) => run_entrance_map(a),
         Cmd::EntranceEval(a) => run_entrance_eval(a),
+        Cmd::MapHtml(a) => {
+            let k: Vec<&Path> = a.known.iter().map(|p| p.as_path()).collect();
+            let c: Vec<&Path> = a.candidates.iter().map(|p| p.as_path()).collect();
+            maphtml::write(&k, &c, &a.title, &a.out)?;
+            eprintln!("map -> {}", a.out.display());
+            Ok(())
+        }
         Cmd::Fetch3dep(a) => {
             let pts: Vec<(f64, f64)> = entrances::read_points(&a.points, None)?
                 .into_iter()
