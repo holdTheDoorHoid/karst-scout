@@ -6,15 +6,15 @@ repository or these files public.
 * Area: hand-drawn Valley and Ridge polygon (`va_karst_mask.geojson`, east edge
   on the Blue Ridge front, Appalachian Plateau coalfield left out), 2 km buffer.
 * Tiles: `va_index.csv` lists all `VA_*` 3DEP 1 m projects; `va_jobs.tsv` has
-  344 jobs (one 10 km tile each, newest project wins), ordered so the
-  Shenandoah Valley and south-west Virginia come first.
+  456 jobs (one 10 km tile each, newest project wins). The first plan had
+  344; 112 more (central Valley and Ridge, Rockbridge to Alleghany and the
+  Roanoke area) were added on 2026-12-14 once `USGS_1M_<zone>_` tiles got their
+  EPSG from the file name.
 * Model: `ky_terrain.json` (Kentucky terrain-only entrance model) at
   `--factor 1`, the same set-up as Tennessee. Known openings: OpenStreetMap cave
   entrances via Overture (`va_caves.geojson`, in the project-files handover).
-* Not covered: tiles in `VA_FEMA-NRCS_SouthCentral_2017_D17`,
-  `VA_West_Chesapeake_Bay_Watershed_Lidar_2017_B17` and
-  `VA_SouthamptonHenricoWMBG_2019_B19` had no readable EPSG (all east of the
-  Blue Ridge, so outside the karst mask anyway).
+* Not covered: West Virginia tiles inside the hand-drawn polygon (only
+  `VA_*` projects were listed).
 
 ## Resume
 
