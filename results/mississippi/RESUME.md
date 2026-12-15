@@ -30,7 +30,7 @@ for i in 0 1 2 3 4 5; do
     --openings ms_caves.geojson --factor 1 >> ms_$i.log 2>&1 &
 done
 wait
-../target/release/karst region-map --run ms_out=Montana --known ms_caves.geojson \
+../target/release/karst region-map --run ms_out=Mississippi --known ms_caves.geojson \
   --title "Mississippi cave map" -o mississippi-cave-map.html
 ```
 
