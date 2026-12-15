@@ -20,7 +20,8 @@ repository or these files public.
 
 ```sh
 mkdir -p run && cp results/virginia/va_jobs.tsv run/ && cp -r results/virginia/va_out run/
-# plus ky_terrain.json and va_caves.geojson from the handover (build/handover/virginia/)
+# or unpack the handover: cat va-handover.tar.gz.part* | tar -xzf - -C run
+# (build/handover/virginia/; it also has ky_terrain.json and va_caves.geojson)
 cd run && for i in 0 1 2 3; do RAYON_NUM_THREADS=1 ../target/release/karst region-run \
   --jobs va_jobs.tsv --out va_out --work work_va_out --shard "$i/4" \
   --model ky_terrain.json --openings va_caves.geojson --factor 1 > va_$i.log 2>&1 & done; wait
