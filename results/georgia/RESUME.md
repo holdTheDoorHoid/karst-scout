@@ -50,3 +50,11 @@ around Albany, in `GA_SW_Georgia_22_County_Lidar_2017_B17`), add a polygon to
 karst region-plan --usgs-index ga_index.csv --epsg-cache ga_epsg.csv \
   --mask ga_mask.geojson --buffer-m 0 -o ga_jobs.tsv
 ```
+
+## Status (2026-12-15)
+
+All 100 jobs finished at 00:52 UTC; `georgia-cave-map.html` is the built map
+(88,732 candidates, top 40,000 drawn). Check against the 6 OpenStreetMap
+entrances inside the area: 1 has a candidate within 30 m and 3 within 100 m,
+the best ranking in the top 9.4% of candidates. Six points is too few to
+judge accuracy here; treat the ranking as unvalidated for Georgia.
