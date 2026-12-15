@@ -1,0 +1,6 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Sierra Nevada foothill marble belt (Calaveras, Tuolumne, Mariposa; Mercer, Moaning, California caverns)"},"geometry":{"type":"Polygon","coordinates":[[[-120.80,38.40],[-120.30,38.40],[-119.85,37.70],[-119.85,37.35],[-120.20,37.35],[-120.60,37.80],[-120.80,38.10],[-120.80,38.40]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Sequoia / Kings Canyon marble pendants (Crystal, Boyden caves)"},"geometry":{"type":"Polygon","coordinates":[[[-118.98,36.40],[-118.55,36.40],[-118.55,36.95],[-118.98,36.95],[-118.98,36.40]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"McCloud Limestone, Shasta Lake (Lake Shasta Caverns)"},"geometry":{"type":"Polygon","coordinates":[[[-122.40,40.72],[-122.00,40.72],[-122.00,41.10],[-122.40,41.10],[-122.40,40.72]]]}},
+{"type":"Feature","properties":{"KARST":"PRONE","name":"Lava Beds / Medicine Lake lava tubes (volcanic, not karst)"},"geometry":{"type":"Polygon","coordinates":[[[-121.80,41.45],[-121.25,41.45],[-121.25,41.88],[-121.80,41.88],[-121.80,41.45]]]}}
+]}

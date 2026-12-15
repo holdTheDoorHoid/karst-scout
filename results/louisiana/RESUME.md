@@ -1,6 +1,6 @@
 # Louisiana run: how to resume locally
 
-Cloud run started 2026-12-15 (after Mississippi finishes, about 15:30 UTC) on 4 workers, USGS 3DEP 1 m, scored at
+Cloud run started 2026-12-15 15:53 UTC on 4 workers, USGS 3DEP 1 m, scored at
 full resolution with the terrain-only entrance model (`ky_terrain.json`, as
 used for the other states). This folder is updated about every 15 minutes.
 **Private:** `jobs/*.cands.geojson` hold candidate cave locations. Do not make
@@ -45,3 +45,9 @@ karst region-plan --usgs-index la_index.csv --epsg-cache la_epsg.csv \
   --mask la_mask.geojson --buffer-m 0 -o la_jobs.tsv
 ```
 
+
+## Status (2026-12-15)
+
+All 40 jobs finished at 16:52 UTC; `louisiana-cave-map.html` is the built
+map (34223 candidates). No known-cave check was possible (no OpenStreetMap cave
+entrances in Louisiana).

@@ -1,0 +1,6 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Guadalupe Mountains, Capitan reef and Carlsbad Caverns"},"geometry":{"type":"Polygon","coordinates":[[[-105.05,31.95],[-104.30,31.95],[-104.15,32.30],[-104.25,32.55],[-104.65,32.60],[-105.05,32.30],[-105.05,31.95]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Gypsum Plain (Castile Formation) south and east of Carlsbad"},"geometry":{"type":"Polygon","coordinates":[[[-104.30,31.95],[-103.75,31.95],[-103.75,32.40],[-104.15,32.40],[-104.30,31.95]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Pecos valley gypsum karst, Carlsbad to Roswell and Bottomless Lakes"},"geometry":{"type":"Polygon","coordinates":[[[-104.45,32.40],[-104.00,32.40],[-104.15,32.90],[-104.25,33.50],[-104.35,33.70],[-104.65,33.70],[-104.60,33.20],[-104.50,32.80],[-104.45,32.40]]]}},
+{"type":"Feature","properties":{"KARST":"MODERATE","name":"Fort Stanton and Capitan area (Rio Hondo)"},"geometry":{"type":"Polygon","coordinates":[[[-105.70,33.30],[-105.20,33.30],[-105.20,33.60],[-105.70,33.60],[-105.70,33.30]]]}}
+]}

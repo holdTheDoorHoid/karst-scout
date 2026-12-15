@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Driftless Area carbonate uplands (Prairie du Chien, Galena-Platteville)"},"geometry":{"type":"Polygon","coordinates":[[[-92.8,44.6],[-92.65,44.75],[-92.2,44.95],[-91.6,44.85],[-90.6,44.5],[-90.0,44.1],[-89.7,43.65],[-89.4,43.3],[-89.3,42.5],[-90.65,42.5],[-91.2,43.0],[-91.25,43.6],[-91.85,44.2],[-92.3,44.45],[-92.8,44.6]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Door Peninsula and Niagara Escarpment (Silurian dolomite)"},"geometry":{"type":"Polygon","coordinates":[[[-88.1,44.6],[-88.05,44.45],[-88.2,44.1],[-88.35,43.75],[-88.45,43.45],[-88.2,43.4],[-87.95,43.8],[-87.75,44.3],[-87.45,44.65],[-87.0,45.1],[-86.75,45.35],[-87.0,45.45],[-87.35,45.2],[-87.75,44.85],[-88.1,44.6]]]}}
+]}
