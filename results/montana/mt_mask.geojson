@@ -1,0 +1,209 @@
+{
+"type": "FeatureCollection",
+"features": [
+{
+"type": "Feature",
+"properties": {
+"KARST": "INTENSE",
+"name": "Tobacco Root / London Hills (Lewis and Clark Caverns)"
+},
+"geometry": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+-112.2,
+45.55
+],
+[
+-111.6,
+45.55
+],
+[
+-111.6,
+46.0
+],
+[
+-112.2,
+46.0
+],
+[
+-112.2,
+45.55
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"KARST": "INTENSE",
+"name": "Bridger Range"
+},
+"geometry": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+-111.1,
+45.65
+],
+[
+-110.8,
+45.65
+],
+[
+-110.8,
+46.15
+],
+[
+-111.1,
+46.15
+],
+[
+-111.1,
+45.65
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"KARST": "INTENSE",
+"name": "Little Belt Mountains"
+},
+"geometry": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+-111.1,
+46.65
+],
+[
+-110.3,
+46.65
+],
+[
+-110.3,
+47.15
+],
+[
+-111.1,
+47.15
+],
+[
+-111.1,
+46.65
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"KARST": "INTENSE",
+"name": "Big Snowy Mountains"
+},
+"geometry": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+-109.95,
+46.68
+],
+[
+-109.15,
+46.68
+],
+[
+-109.15,
+46.95
+],
+[
+-109.95,
+46.95
+],
+[
+-109.95,
+46.68
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"KARST": "INTENSE",
+"name": "Pryor Mountains"
+},
+"geometry": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+-108.65,
+45.0
+],
+[
+-108.15,
+45.0
+],
+[
+-108.15,
+45.35
+],
+[
+-108.65,
+45.35
+],
+[
+-108.65,
+45.0
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"KARST": "INTENSE",
+"name": "Little Rocky Mountains"
+},
+"geometry": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+-108.7,
+47.8
+],
+[
+-108.25,
+47.8
+],
+[
+-108.25,
+48.1
+],
+[
+-108.7,
+48.1
+],
+[
+-108.7,
+47.8
+]
+]
+]
+}
+}
+]
+}
