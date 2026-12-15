@@ -1,6 +1,7 @@
 # Wisconsin cave-entrance run
 
-Started in the cloud on 2026-12-14 (about 21:37 UTC). Results are committed here
+Run in the cloud from 2026-12-14 21:37 UTC to 2026-12-15 08:11 UTC; all 516 jobs
+finished. Results were committed here
 about every 15 minutes while it runs; the cloud run stops when the cloud credit
 ends (about 22:20 UTC), so most jobs are left for a local resume.
 
