@@ -53,3 +53,12 @@ To add more ranges, add a polygon (with `"KARST": "INTENSE"`) to
 karst region-plan --usgs-index mt_index.csv --epsg-cache mt_epsg.csv \
   --mask mt_mask.geojson --buffer-m 0 -o mt_jobs.tsv
 ```
+
+## Status (2026-12-15)
+
+All 169 jobs finished at 07:01 UTC; `montana-cave-map.html` is the built map
+(127,583 candidates, top 40,000 drawn). Of the 13 OpenStreetMap entrances
+inside the covered tiles, only 2 have a candidate within 100 m (both within
+30 m, ranked in the top 6.3% and 8.3%). Most Montana caves open on cliffs and
+steep canyon walls that this depression-and-slope model was not trained for;
+treat the ranking as unvalidated here.
