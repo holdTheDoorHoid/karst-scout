@@ -45,3 +45,9 @@ karst region-plan --usgs-index ms_index.csv --epsg-cache ms_epsg.csv \
   --mask ms_mask.geojson --buffer-m 0 -o ms_jobs.tsv
 ```
 
+
+## Status (2026-12-15)
+
+All 144 jobs finished at 15:53 UTC; `mississippi-cave-map.html` is the built
+map (117224 candidates, top 40,000 drawn). No known-cave check was possible (no
+OpenStreetMap cave entrances in Mississippi).
