@@ -154,8 +154,8 @@ pub fn mosaic(rasters: Vec<Raster<f32>>) -> Result<Raster<f32>> {
     let mut maxy = f64::NEG_INFINITY;
     for r in &rasters {
         // Relative tolerance: some tiles carry float noise in the pixel size
-        // (2.000000068 ft against 2.0), far below a cell over a whole tile.
-        if (r.gt.cell_x - cx).abs() > 1e-6 * cx.abs() || (r.gt.cell_y - cy).abs() > 1e-6 * cy.abs()
+        // (2.000000068 or even 1.99979 ft against 2.0), under a cell over a tile.
+        if (r.gt.cell_x - cx).abs() > 5e-4 * cx.abs() || (r.gt.cell_y - cy).abs() > 5e-4 * cy.abs()
         {
             bail!("mosaic inputs have different cell sizes");
         }
