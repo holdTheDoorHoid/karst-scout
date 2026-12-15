@@ -62,3 +62,8 @@ inside the covered tiles, only 2 have a candidate within 100 m (both within
 30 m, ranked in the top 6.3% and 8.3%). Most Montana caves open on cliffs and
 steep canyon walls that this depression-and-slope model was not trained for;
 treat the ranking as unvalidated here.
+
+Gap fill (2026-12-15): 20 partial-coverage tiles were rerun from the next
+largest 3DEP project as `<job>_fill` jobs (list in
+build/handover/gap-fill/mt_fill_jobs.tsv; 10 here, 10 by another thread) and
+the map rebuilt: 15.97 million 30 m cells, up from 14.41 million.

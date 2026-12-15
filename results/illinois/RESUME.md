@@ -66,3 +66,7 @@ entrances inside the areas: 10 have a candidate within 30 m and 17 within
 0.9%, 3.1%, 14%, 19%, 32%, 38%, 67%, 93%, 99% and 100%: two rank very high,
 but overall the Kentucky terrain model does not separate Illinois caves well
 from other candidates. Treat the ranking as weak here.
+
+Gap fill (2026-12-15): 10 partial-coverage tiles were rerun from the next
+largest 3DEP project as `<job>_fill` jobs by another thread (list in
+build/handover/gap-fill/il_fill_jobs.tsv) and the map rebuilt.

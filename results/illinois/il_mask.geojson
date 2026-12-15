@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"SW Illinois sinkhole plain (Monroe, St. Clair, Randolph)"},"geometry":{"type":"Polygon","coordinates":[[[-90.35,38.58],[-89.95,38.58],[-89.75,38.05],[-89.72,37.85],[-90.0,37.85],[-90.3,38.2],[-90.35,38.58]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Shawnee Hills and Hardin County fluorspar karst"},"geometry":{"type":"Polygon","coordinates":[[[-89.45,37.30],[-88.08,37.30],[-88.08,37.66],[-89.45,37.62],[-89.45,37.30]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Driftless area, Jo Daviess County"},"geometry":{"type":"Polygon","coordinates":[[[-90.65,42.20],[-89.92,42.20],[-89.92,42.51],[-90.65,42.51],[-90.65,42.20]]]}}]}

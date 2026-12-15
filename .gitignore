@@ -23,3 +23,6 @@ examples*.csv
 *.model.json
 !crates/**/tests/fixtures/*.geojson
 /run/
+# Exception (Michael, 2026-12-14/15): this repository is private and holds the
+# state run results, candidate points included.
+!results/**/*.geojson
