@@ -40,14 +40,14 @@ for i in 0 1 2 3 4 5; do
     --openings nc_caves.geojson --factor 1 >> nc_$i.log 2>&1 &
 done
 wait
-../target/release/karst region-map --run nc_out=Montana --known nc_caves.geojson \
+../target/release/karst region-map --run nc_out=North_Carolina --known nc_caves.geojson \
   --title "North Carolina cave map" -o north-carolina-cave-map.html
 ```
 
 Expect about 2.5 GB of memory per worker and roughly 350 CPU-seconds per job
 plus a 0.3 to 0.5 GB download each. Re-running the loop retries failed jobs.
 
-To add more ranges, add a polygon (with `"KARST": "INTENSE"`) to
+To add more areas, add a polygon (with `"KARST": "INTENSE"`) to
 `nc_mask.geojson` and re-plan:
 
 ```sh
