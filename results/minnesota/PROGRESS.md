@@ -1,3 +1,3 @@
 # Minnesota progress
 
-04:17 UTC: 131 of 161 jobs done, 114107 suspected openings so far.
+04:31 UTC: 150 of 161 jobs done, 127823 suspected openings so far.
