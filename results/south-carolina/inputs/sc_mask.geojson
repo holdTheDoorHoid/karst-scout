@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"KARST": "PRONE", "name": "Santee Limestone belt (Orangeburg, Calhoun, Berkeley, Dorchester; Lakes Marion and Moultrie)"}, "geometry": {"type": "Polygon", "coordinates": [[[-81.0, 32.85], [-79.75, 32.85], [-79.75, 33.6], [-81.0, 33.6], [-81.0, 32.85]]]}}]}
