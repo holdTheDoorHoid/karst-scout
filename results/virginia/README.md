@@ -1,4 +1,4 @@
-# Virginia run (USGS 3DEP 1 m, 2026-12-14)
+# Virginia run (USGS 3DEP 1 m, 2026-12-14 to 15): complete, 456 of 456 jobs
 
 Private results. `va_out/` holds candidate cave locations: never make this
 repository or these files public.
