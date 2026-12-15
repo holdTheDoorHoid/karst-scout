@@ -5,4 +5,4 @@ Gap fill: 128 of 128 `<job>_fill` jobs done at 2026-12-15 15:46 UTC (tiles under
 
 * 376,410 suspected openings (score >= 0.3) before gap fill; 11,276 score >= 0.9.
 * 8 of the 43 OSM cave entrances have a suspected opening within 100 m.
-* Map (before gap fill): project files build/maps/wisconsin-cave-map.html (private).
+* Map (with gap fill): project files build/maps/wisconsin-cave-map.html (private).
