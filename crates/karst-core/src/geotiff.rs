@@ -93,7 +93,7 @@ pub fn read_geotiff(path: &Path) -> Result<ReadResult> {
     if scale.len() < 2 || tie.len() < 6 {
         bail!("{}: malformed georeferencing tags", path.display());
     }
-    let gt = GeoTransform {
+    let mut gt = GeoTransform {
         origin_x: tie[3] - tie[0] * scale[0],
         origin_y: tie[4] + tie[1] * scale[1],
         cell_x: scale[0],
@@ -129,6 +129,13 @@ pub fn read_geotiff(path: &Path) -> Result<ReadResult> {
             match key {
                 3072 | 2048 if val != 32767 && epsg.is_none() => epsg = Some(val as u32),
                 3076 => unit = unit_code_to_m(val),
+                // RasterPixelIsPoint: the tie point is a cell centre, so the
+                // outer corner lies half a cell up and to the left (as GDAL
+                // reads it). Mixed tile sets need this to line up.
+                1025 if val == 2 => {
+                    gt.origin_x -= 0.5 * gt.cell_x;
+                    gt.origin_y += 0.5 * gt.cell_y;
+                }
                 _ => {}
             }
         }
