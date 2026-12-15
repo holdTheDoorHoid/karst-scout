@@ -290,21 +290,6 @@ fn zone_from_name(key: &str) -> Option<u32> {
     (rest.as_bytes().get(2) == Some(&b'_') && (1..=60).contains(&zone)).then_some(zone)
 }
 
-#[cfg(test)]
-mod zone_tests {
-    #[test]
-    fn zone_from_name() {
-        assert_eq!(
-            super::zone_from_name("P/TIFF/USGS_1M_17_x64y420_VA_West_2017_B17.tif"),
-            Some(17)
-        );
-        assert_eq!(
-            super::zone_from_name("P/TIFF/USGS_one_meter_x38y388_TN.tif"),
-            None
-        );
-    }
-}
-
 /// Projected CRS from the GeoKeyDirectory (or the GeoAscii citation) of a
 /// classic little/big-endian TIFF whose first IFD lies in `b`.
 pub fn epsg_from_tiff_head(b: &[u8]) -> Option<u32> {
@@ -383,4 +368,19 @@ pub fn epsg_from_tiff_head(b: &[u8]) -> Option<u32> {
 /// Year in a project name, for picking the newest survey.
 pub fn project_year(project: &str) -> u32 {
     year(project)
+}
+
+#[cfg(test)]
+mod zone_tests {
+    #[test]
+    fn zone_from_name() {
+        assert_eq!(
+            super::zone_from_name("P/TIFF/USGS_1M_17_x64y420_VA_West_2017_B17.tif"),
+            Some(17)
+        );
+        assert_eq!(
+            super::zone_from_name("P/TIFF/USGS_one_meter_x38y388_TN.tif"),
+            None
+        );
+    }
 }
