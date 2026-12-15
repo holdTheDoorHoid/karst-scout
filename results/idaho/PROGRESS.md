@@ -1,3 +1,3 @@
 # Idaho progress
 
-05:13 UTC: 17 of 153 jobs done, 10069 suspected openings so far.
+05:27 UTC: 30 of 153 jobs done, 20632 suspected openings so far.
