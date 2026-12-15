@@ -117,7 +117,10 @@ fn read_cands(files: &[PathBuf]) -> Result<Vec<Cand>> {
     // (same ~15 m square), keeping the higher score.
     let mut best: HashMap<(i64, i64), Cand> = HashMap::new();
     for c in per.into_iter().flatten() {
-        let k = ((c.lon * 6000.0).round() as i64, (c.lat * 7500.0).round() as i64);
+        let k = (
+            (c.lon * 6000.0).round() as i64,
+            (c.lat * 7500.0).round() as i64,
+        );
         match best.get(&k) {
             Some(o) if o.score >= c.score => {}
             _ => {
@@ -137,7 +140,10 @@ fn merc(lon: f64, lat: f64) -> (f64, f64) {
 
 fn unmerc(x: f64, y: f64) -> (f64, f64) {
     let lon = x * 360.0 - 180.0;
-    let lat = (std::f64::consts::PI * (1.0 - 2.0 * y)).sinh().atan().to_degrees();
+    let lat = (std::f64::consts::PI * (1.0 - 2.0 * y))
+        .sinh()
+        .atan()
+        .to_degrees();
     (lon, lat)
 }
 
@@ -178,7 +184,11 @@ fn local_m(lon: f64, lat: f64) -> [f64; 3] {
     // for short ranges.
     let r = 6_371_000.0;
     let (lo, la) = (lon.to_radians(), lat.to_radians());
-    [r * la.cos() * lo.cos(), r * la.cos() * lo.sin(), r * la.sin()]
+    [
+        r * la.cos() * lo.cos(),
+        r * la.cos() * lo.sin(),
+        r * la.sin(),
+    ]
 }
 
 // ---------- heat ----------
@@ -279,7 +289,10 @@ fn heat_from_html(html: &Path, zoom: u32, tiles: &mut Tiles) -> Result<f64> {
     let mut area = 0.0;
     let px_m = 2.0 * std::f64::consts::PI * 6_378_137.0 / (TILE as f64 * (1u64 << zoom) as f64);
     let s = std::fs::read_to_string(html)?;
-    let start = s.find("const images = ").context("no heat images in map html")? + 15;
+    let start = s
+        .find("const images = ")
+        .context("no heat images in map html")?
+        + 15;
     let end = start + s[start..].find(";\n").context("bad images line")?;
     let imgs: Value = serde_json::from_str(&s[start..end])?;
     let n = (TILE as f64) * (1u64 << zoom) as f64;
@@ -420,7 +433,18 @@ fn sealer(password: Option<&str>) -> Result<(Sealer, Value)> {
 
 // ---------- site ----------
 
-fn record(x: f64, y: f64, z: u32, tx: u32, ty: u32, st: u8, pct: u8, score: f32, d: f64) -> [u8; 10] {
+#[allow(clippy::too_many_arguments)]
+fn record(
+    x: f64,
+    y: f64,
+    z: u32,
+    tx: u32,
+    ty: u32,
+    st: u8,
+    pct: u8,
+    score: f32,
+    d: f64,
+) -> [u8; 10] {
     let n = (1u64 << z) as f64;
     let fx = ((x * n - tx as f64) * 65535.0).round().clamp(0.0, 65535.0) as u16;
     let fy = ((y * n - ty as f64) * 65535.0).round().clamp(0.0, 65535.0) as u16;
@@ -516,7 +540,8 @@ pub fn build(
             if n_top < p.top_per_state && *d >= p.top_min_known_m && {
                 // One pick per spacing square and its neighbours.
                 let (cx, cy) = pick_cell(c.lon, c.lat);
-                let free = (-1..=1).all(|a| (-1..=1).all(|b| !pick_cells.contains(&(cx + a, cy + b))));
+                let free =
+                    (-1..=1).all(|a| (-1..=1).all(|b| !pick_cells.contains(&(cx + a, cy + b))));
                 if free {
                     pick_cells.insert((cx, cy));
                 }
@@ -540,7 +565,8 @@ pub fn build(
             }
             let q = local_m(k.0, k.1);
             if let Some(n) = ctree.nearest_neighbor(&q) {
-                let d = ((q[0] - n[0]).powi(2) + (q[1] - n[1]).powi(2) + (q[2] - n[2]).powi(2)).sqrt();
+                let d =
+                    ((q[0] - n[0]).powi(2) + (q[1] - n[1]).powi(2) + (q[2] - n[2]).powi(2)).sqrt();
                 if d <= 1000.0 {
                     in_area += 1;
                     known_used[i] = true;
@@ -579,7 +605,14 @@ pub fn build(
         }));
         eprintln!(
             "{}: {} cands ({} kept), {} cells, known {}/{} within 50 m (chance {:.1}%), {:.0?}",
-            r.label, total, keep, cells, hit50, in_area, chance * 100.0, t0.elapsed()
+            r.label,
+            total,
+            keep,
+            cells,
+            hit50,
+            in_area,
+            chance * 100.0,
+            t0.elapsed()
         );
     }
 
@@ -635,10 +668,7 @@ pub fn build(
         "tiles": cand_tiles.keys().map(|(x, y)| format!("{x}_{y}")).collect::<Vec<_>>()});
     seal.write(&out.join("states.json"), serde_json::to_vec(&st)?)?;
     std::fs::write(out.join("meta.json"), serde_json::to_vec(&enc_meta)?)?;
-    std::fs::write(
-        out.join("index.html"),
-        INDEX.replace("__TITLE__", &p.title),
-    )?;
+    std::fs::write(out.join("index.html"), INDEX.replace("__TITLE__", &p.title))?;
     eprintln!(
         "site -> {}: {} heat tiles, {} candidate tiles, {} known",
         out.display(),

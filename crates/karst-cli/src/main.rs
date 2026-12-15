@@ -652,7 +652,10 @@ fn main() -> Result<()> {
             let mut html: std::collections::HashMap<String, PathBuf> = a
                 .heat_html
                 .iter()
-                .filter_map(|s| s.split_once('=').map(|(l, f)| (l.to_string(), PathBuf::from(f))))
+                .filter_map(|s| {
+                    s.split_once('=')
+                        .map(|(l, f)| (l.to_string(), PathBuf::from(f)))
+                })
                 .collect();
             let runs = a
                 .run
