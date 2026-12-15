@@ -3,7 +3,7 @@
 # build the private map. Safe to stop (Ctrl-C) and start again: finished jobs
 # are skipped. See docs/RUN_LOCAL.md.
 #
-# Usage: scripts/run_region.sh [ky|tn|oh|ca|map|all]   (default: all)
+# Usage: scripts/run_region.sh [ky|tn|oh|ca|nj|map|all]   (default: all)
 # Environment:
 #   RUN_DIR   folder holding the unpacked run inputs (default: ./run)
 #   WORKERS   parallel workers (default: number of CPU cores)
@@ -67,11 +67,18 @@ if [ "$STEP" = ca ]; then
   run_jobs ca_jobs.tsv ca_out --model ky_terrain.json --openings ca_caves.geojson --factor 1
 fi
 
+if [ "$STEP" = nj ]; then
+  # New Jersey: USGS 3DEP 1 m on a hand-drawn mask of the Kittatinny Valley and
+  # Highlands carbonate valleys, terrain-only Kentucky model.
+  run_jobs nj_jobs.tsv nj_out --model ky_terrain.json --openings nj_caves.geojson --factor 1
+fi
+
 if [ "$STEP" = map ] || [ "$STEP" = all ]; then
   runs=(--run ky_out=Kentucky)
   [ -d tn_out ] && runs+=(--run tn_out=Tennessee)
   [ -d oh_out ] && runs+=(--run oh_out=Ohio --known oh_caves.geojson)
   [ -d ca_out ] && runs+=(--run ca_out=California --known ca_caves.geojson)
+  [ -d nj_out ] && runs+=(--run nj_out=New\ Jersey --known nj_caves.geojson)
   "$BIN" region-map "${runs[@]}" --known openings.geojson --known tn_caves.geojson \
     --title "Kentucky and Tennessee cave map" -o cave-map.html
   echo "Map written to $RUN_DIR/cave-map.html (private: it holds candidate cave locations)."
