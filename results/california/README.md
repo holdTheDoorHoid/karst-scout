@@ -1,7 +1,7 @@
 # California cave-finder run (private: candidate cave locations)
 
-Started in the cloud on 2026-12-15 at 06:00 UTC; finished tiles are pushed here
-(`ca_out/`) about every 15 minutes while it runs.
+Run finished in the cloud on 2026-12-15 at 10:17 UTC: all 218 jobs are in `ca_out/`,
+and `california-cave-map.html` is the private map. Lava Beds check: 52 of 66 OSM cave entrances there have a candidate within 100 m, against 15% for random points in the same tiles.
 
 ## What was run
 
