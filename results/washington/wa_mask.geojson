@@ -1,0 +1,6 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"LAVA_TUBE","name":"Mount St. Helens south flank: Ape Cave and the Cave Basalt flow"},"geometry":{"type":"Polygon","coordinates":[[[-122.32,46.00],[-122.02,46.00],[-122.02,46.16],[-122.32,46.16],[-122.32,46.00]]]}},
+{"type":"Feature","properties":{"KARST":"LAVA_TUBE","name":"Mount Adams, Trout Lake and Indian Heaven lava-tube country"},"geometry":{"type":"Polygon","coordinates":[[[-121.95,45.85],[-121.35,45.85],[-121.35,46.22],[-121.95,46.22],[-121.95,45.85]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Metaline and Pend Oreille carbonate belt (Gardner Cave, Metaline Falls)"},"geometry":{"type":"Polygon","coordinates":[[[-117.58,48.60],[-117.15,48.60],[-117.15,49.00],[-117.58,49.00],[-117.58,48.60]]]}},
+{"type":"Feature","properties":{"KARST":"MODERATE","name":"Colville and Northport carbonate belt"},"geometry":{"type":"Polygon","coordinates":[[[-118.05,48.55],[-117.58,48.55],[-117.58,49.00],[-118.05,49.00],[-118.05,48.55]]]}}
+]}

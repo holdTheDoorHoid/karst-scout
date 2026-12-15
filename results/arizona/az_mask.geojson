@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Kartchner Caverns and Whetstone Mountains"},"geometry":{"type":"Polygon","coordinates":[[[-110.60,31.65],[-110.20,31.65],[-110.20,32.00],[-110.60,32.00],[-110.60,31.65]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Grand Canyon South Rim and Coconino Plateau (Kaibab, Redwall)"},"geometry":{"type":"Polygon","coordinates":[[[-112.70,35.70],[-111.60,35.70],[-111.60,36.20],[-112.70,36.20],[-112.70,35.70]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Kaibab Plateau and Grand Canyon North Rim"},"geometry":{"type":"Polygon","coordinates":[[[-112.60,36.20],[-111.90,36.20],[-111.90,36.80],[-112.60,36.80],[-112.60,36.20]]]}},
+{"type":"Feature","properties":{"KARST":"MODERATE","name":"Arizona Strip: Kanab, Uinkaret and Shivwits plateaus (breccia pipes, sinkholes)"},"geometry":{"type":"Polygon","coordinates":[[[-113.70,36.15],[-112.60,36.15],[-112.60,36.95],[-113.70,36.95],[-113.70,36.15]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Holbrook basin salt-dissolution collapse features"},"geometry":{"type":"Polygon","coordinates":[[[-110.70,34.55],[-109.75,34.55],[-109.75,35.15],[-110.70,35.15],[-110.70,34.55]]]}}
+]}
