@@ -1,5 +1,8 @@
 # Oklahoma run: how to resume locally
 
+**Status: all 492 jobs finished on 2026-12-15 (10:10 UTC).** The map is
+`oklahoma-cave-map.html`. The steps below are only needed to rerun or extend it.
+
 Cloud run started 2026-12-15 00:08 UTC on 4 workers, USGS 3DEP 1 m, scored at
 full resolution with the terrain-only entrance model (`ky_terrain.json`, as
 used for Tennessee and Texas). This folder is updated about every 15 minutes;
