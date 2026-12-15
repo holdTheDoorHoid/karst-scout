@@ -2,7 +2,8 @@
 
 Part of the New England marble belt run (Vermont, western Massachusetts,
 northwest Connecticut), started in the cloud on 2026-12-15 at about 12:30 UTC.
-Results are committed here about every 15 minutes while it runs.
+**Vermont is complete: all 97 jobs are done** (15:45 UTC). See `OSM_CHECK.md`
+for the check against OpenStreetMap caves.
 
 **Private data.** The `out/` files hold candidate cave locations. This
 repository is private; do not make it public or share these files.
@@ -29,7 +30,7 @@ repository is private; do not make it public or share these files.
 * `out/<job>.cells.bin`: 30 m score grid for the heat map.
 * `out/<job>.done.json`: job statistics; a job with this file is finished.
 * `PROGRESS.md`: jobs done at the last commit.
-* `vermont-cave-map.html`: private single-file map (added when the run ends).
+* `vermont-cave-map.html`: private single-file map of all 97 tiles.
 
 ## Resume on your own computer
 
