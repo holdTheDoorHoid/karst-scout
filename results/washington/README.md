@@ -11,8 +11,14 @@ candidate within 15 m, where chance would give under 1%: both Ape Cave
 entrances (6 m and 10 m), Guler Ice Cave (15 m) and four unnamed Trout Lake
 tube openings. Gardner Cave (limestone) is 155 m from the nearest candidate.
 The Cheese, Butter and Christmas Tree caves near Trout Lake are 1.3 to 2.1 km
-from any candidate, which points to a gap in coverage or in candidate
-selection there rather than a scoring miss; worth a look.
+from any candidate. That is a LiDAR coverage gap: their tile (x61y510) is only
+about 12% covered by WA_Mount_Adams_LiDAR_2016_D16 and no other 3DEP 1 m
+project covers it.
+
+**Gap-fill (2026-12-15):** 5 partly covered tiles near Mount St. Helens and
+Indian Heaven were rerun from WA_FEMAHQ_2018_D18 (`jobs/*_fill.*`, list in
+`build/handover/gap-fill/wa_fill_jobs.tsv`). The map was rebuilt: 50,955
+candidates, known-cave results unchanged.
 
 ## Resume or re-run
 
