@@ -55,3 +55,13 @@ karst region-plan --usgs-index nc_index.csv --epsg-cache nc_epsg.csv \
   --mask nc_mask.geojson --buffer-m 0 -o nc_jobs.tsv
 ```
 
+
+## Status (2026-12-15)
+
+All 219 jobs finished at 11:10 UTC (from about 09:50 a second thread ran the
+list from the far end; its jobs were merged in here). `north-carolina-cave-map.html`
+is the built map (209,571 candidates, top 40,000 drawn). None of the 29
+OpenStreetMap cave entrances in North Carolina has a candidate within 100 m;
+most of them lie outside these two areas, and the coastal karst has
+sinkholes rather than enterable caves. The coastal scores are best read as
+"likely solution depressions"; there is no cave-level check for this state.
