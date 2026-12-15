@@ -1,4 +1,19 @@
-# Arizona run: how to resume locally
+# Arizona run
+
+**Finished 2026-12-15 06:42 UTC: all 242 jobs done.** Map:
+`arizona-cave-map.html` (open in a browser; private, holds candidate
+locations). 162,253 candidate cells over about 17,500 km² of LiDAR.
+
+## Check against known caves
+
+Only 7 of the 55 OpenStreetMap cave entrances fall on tiles covered here, so
+this check is weak. 4 of the 7 have a candidate within 50 m (Wolf Hole Cave
+10 m, score 0.99; Footbridge Cave 28 m; two unnamed at 5 m and 40 m), where
+chance would give about 7%. Misses: Thunder Cave (240 m), Stantons Cave (3 km,
+in the Marble Canyon wall, which a 1 m bare-earth DEM cannot see well) and one
+unnamed point. Kartchner Caverns has no 1 m LiDAR yet (see Area).
+
+## Resume or re-run
 
 Cloud run started 2026-12-15 02:12 UTC on 4 workers: USGS 3DEP 1 m tiles, one
 10 km job per tile, scored at full resolution with the terrain-only entrance
