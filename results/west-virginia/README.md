@@ -62,3 +62,7 @@ done; wait
 Finished jobs are skipped, so this only does the rest. Keep the shard count
 the same (4) or jobs are simply re-split; done jobs are still skipped. About
 2.5 GB of memory per worker; about 6 CPU-minutes per 10 km tile.
+
+## Gap fill
+
+Tile `3dep_26917_x56y425` was only partly covered by its project, so it was rerun as `3dep_26917_x56y425_fill` (`wv_fill_jobs.tsv`, 89,027 cells, 775 candidates) and the map was rebuilt on 2026-12-15.
