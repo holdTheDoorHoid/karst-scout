@@ -1,7 +1,7 @@
 # New Jersey cave-finder run (private: candidate cave locations)
 
-Started in the cloud on 2026-12-15 at 12:31 UTC; finished tiles are pushed here
-(`nj_out/`) about every 15 minutes while it runs.
+Run finished in the cloud on 2026-12-15 at 13:41 UTC: all 61 jobs are in `nj_out/`,
+and `new-jersey-cave-map.html` is the private map. 46,723 candidates (108 score >= 0.9); 3 of the 6 OSM caves inside coverage have a candidate within 100 m.
 
 ## What was run
 
