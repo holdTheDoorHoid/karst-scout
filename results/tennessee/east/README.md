@@ -3,10 +3,9 @@
 Part of the Tennessee run, split between two cloud workers so no tile runs
 twice. This folder holds the **eastern share**: every job in the handover
 `tn_jobs.tsv` whose id starts `3dep_26917` (UTM zone 17, east of 84°W: Valley
-and Ridge and East Tennessee), plus (agreed with the other worker) the `3dep_26916` jobs with tile x >= 66
-(the Cumberland Plateau and escarpment eastward): 445 jobs in all, listed in
-`inputs/tne_jobs.tsv`. The other worker runs the `3dep_26916` jobs with
-x <= 65. Started on
+and Ridge and East Tennessee), 224 jobs, listed in `inputs/tne_jobs.tsv`. The `3dep_26916` jobs with tile
+x >= 66 (Cumberland Plateau) are run by a third worker in
+`results/tennessee/plateau/`; those with x <= 65 by the main Tennessee run. Started on
 2026-12-15 at about 07:47 UTC; results are committed about every 15 minutes.
 
 **Private data.** `out/` holds candidate cave locations. This repository is
