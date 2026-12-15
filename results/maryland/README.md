@@ -1,7 +1,7 @@
 # Maryland cave-entrance run
 
-Started in the cloud on 2026-12-15 (about 00:29 UTC). Results are committed here
-about every 15 minutes while it runs.
+Started in the cloud on 2026-12-15 (about 00:29 UTC). Finished at about 01:50 UTC: all 67 jobs are done and `md-cave-map.html`
+is the full map (private: open it locally).
 
 **Private data.** The `out/` files and `inputs/md_caves.geojson` hold cave and
 candidate cave locations. This repository is private; do not make it public or
@@ -57,3 +57,10 @@ done; wait
 
 Finished jobs are skipped, so this only does the rest. About 2.5 GB of memory
 per worker and roughly 5 CPU-minutes per 10 km tile.
+
+## Result summary
+
+* 67 of 67 jobs done, 50,826 suspected openings (the map shows the strongest 40,000).
+* Quick check: only 5 of the 29 OpenStreetMap cave entrances lie inside the
+  scored area. 4 of them have a suspected opening within 100 m, and one of
+  those is the top-ranked opening in the state. Too few to call a validation.
