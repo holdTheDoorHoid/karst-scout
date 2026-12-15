@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","name":"Kittatinny Valley Cambro-Ordovician carbonates (Sussex, Warren)"},"geometry":{"type":"Polygon","coordinates":[[[-75.20,40.72],[-75.00,40.68],[-74.50,41.18],[-74.55,41.37],[-74.72,41.36],[-75.12,40.98],[-75.20,40.72]]]}},
+{"type":"Feature","properties":{"KARST":"PRONE","name":"Highlands carbonate valleys (Franklin Marble, Vernon, Musconetcong, Long and German valleys, Lebanon)"},"geometry":{"type":"Polygon","coordinates":[[[-75.20,40.55],[-74.70,40.55],[-74.35,40.95],[-74.30,41.20],[-74.55,41.20],[-75.20,40.72],[-75.20,40.55]]]}}
+]}
