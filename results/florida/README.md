@@ -56,3 +56,13 @@ the Florida Caverns State Park area (Jackson County). Scored by the best 30 m
 bin at each entrance, 9 of the 13 are in the top 2% of all scored bins
 (98th-99.5th percentile) and the other 4 sit at the 68th-76th. These caves are
 clustered in one park, so this is a single-site check, not a validation.
+
+## Final check (all 177 tiles, 2026-12-15)
+
+The run finished at 01:46 UTC: 177 tiles, 17.7 million 30 m bins, 40,000
+strongest suspected openings on the map (`fl-cave-map.html`, private).
+16 of the 51 OpenStreetMap entrances fall in scored bins: 12 at Florida
+Caverns State Park (Jackson), 2 near the Citrus/Hernando line and 1 near
+Gainesville. Median percentile of their best bin: 98.9; 11 of 16 are in the
+top 5%; the rest sit at the 62nd-88th. Still mostly one park, so read it as
+encouraging, not as a validation of Florida scores.
