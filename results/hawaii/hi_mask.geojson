@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"LAVA_TUBE","name":"Island of Hawaii (Kilauea, Mauna Loa, Hualalai, Mauna Kea, Kohala flows)"},"geometry":{"type":"Polygon","coordinates":[[[-156.10,18.88],[-154.78,18.88],[-154.78,20.30],[-156.10,20.30],[-156.10,18.88]]]}},
+{"type":"Feature","properties":{"KARST":"LAVA_TUBE","name":"East Maui (Haleakala flows: Hana, Kaupo, Makena)"},"geometry":{"type":"Polygon","coordinates":[[[-156.50,20.55],[-155.97,20.55],[-155.97,20.98],[-156.50,20.98],[-156.50,20.55]]]}}
+]}
