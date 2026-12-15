@@ -1,7 +1,7 @@
 # New York cave-entrance run
 
-Started in the cloud on 2026-12-15 at about 00:11 UTC, after the West Virginia
-run finished. Results are committed here about every 15 minutes while it runs.
+Run in the cloud on 2026-12-15 from about 00:11 to 06:45 UTC. **Complete: all
+375 jobs are done**, and `ny-cave-map.html` covers the whole run.
 
 **Private data.** The `out/` files hold candidate cave locations. This
 repository is private; do not make it public or share these files.
@@ -34,8 +34,7 @@ repository is private; do not make it public or share these files.
   depression share) for the heat map.
 * `out/<job>.done.json`: job statistics; a job with this file is finished.
 * `PROGRESS.md`: jobs done at the last commit.
-* `ny-cave-map.html`: private single-file map (added when the run ends, or
-  rebuild it yourself as below).
+* `ny-cave-map.html`: private single-file map of all 375 tiles.
 
 ## Resume on your own computer
 
