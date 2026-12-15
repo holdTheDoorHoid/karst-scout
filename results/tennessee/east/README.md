@@ -5,8 +5,7 @@ twice. This folder holds the **eastern share**: every job in the handover
 `tn_jobs.tsv` whose id starts `3dep_26917` (UTM zone 17, east of 84°W: Valley
 and Ridge and East Tennessee), 224 jobs, listed in `inputs/tne_jobs.tsv`. The `3dep_26916` jobs with tile
 x >= 66 (Cumberland Plateau) are run by a third worker in
-`results/tennessee/plateau/`; those with x <= 65 by the main Tennessee run. Started on
-2026-12-15 at about 07:47 UTC; results are committed about every 15 minutes.
+`results/tennessee/plateau/`; those with x <= 65 by the main Tennessee run. Run on 2026-12-15 from about 07:47 to 12:52 UTC: all done.
 
 **Private data.** `out/` holds candidate cave locations. This repository is
 private; do not make it public or share these files.
@@ -37,3 +36,18 @@ done; wait
 To map all of Tennessee, copy this folder's `out/` and the other worker's
 Tennessee outputs into one `tn_out` folder and run
 `karst region-map --run tn_out=Tennessee --known tn_caves.geojson -o tn-cave-map.html`.
+
+## Fill jobs
+
+The planner picks the newest 3DEP project per tile, which sometimes covers only
+a sliver of it. For the 67 tiles with under 60,000 scored 30 m cells, a fill job
+`<job>_fill` reran the tile with the largest other project for the same tile
+(same UTM zone, over 50 MB) where one existed: 27 fill jobs, all in
+`inputs/tne_jobs.tsv` and `out/`. The other 40 thin tiles are mostly on the
+state border, with no fuller project. Overlapping cells are harmless for the map.
+
+## Result
+
+251 of 251 jobs done (224 tiles plus 27 fills). The `out/` folder is also in the
+project files at `build/handover/tennessee-east/` (tar.gz split in 85 MB parts:
+`cat tennessee-east-out.tar.gz.part* | tar -xzf -` gives `tne_out/`).
