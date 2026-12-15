@@ -66,3 +66,12 @@ per worker and roughly 5 CPU-minutes per 10 km tile.
 * Quick check: 10 of the 76 OpenStreetMap cave entrances lie inside the scored
   area. 6 of them have a suspected opening within 100 m, ranked in the top
   1%, 4%, 7% (three) and 29%. A rough sanity check on few caves, not a validation.
+
+## Gap fill (2026-12-15)
+
+Tiles that scored under 60,000 30 m cells (the newest 3DEP project covered only
+part of the tile) were rerun with the largest other same-zone 3DEP 1 m project
+for that tile (over 50 MB): 22 fill jobs, `inputs/id_fill_jobs.tsv`, written
+into `out/` as `<job>_fill.*`. Overlapping cells are harmless for the map,
+which was rebuilt with them. To resume: run `region-run` with
+`--jobs id_fill_jobs.tsv` and the same settings as above.
