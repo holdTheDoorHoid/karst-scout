@@ -1,5 +1,8 @@
 # Texas run: how to resume locally
 
+**Status: all 147 jobs finished on 2026-12-14 (23:55 UTC).** The map is
+`texas-cave-map.html`. The steps below are only needed to rerun or extend it.
+
 Cloud run started 2026-12-14 21:06 UTC on 4 workers, USGS 3DEP 1 m, scored at
 full resolution with the terrain-only entrance model (`ky_terrain.json`, as
 used for Tennessee). This folder is updated about every 15 minutes.

@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","NAME":"Alpena-Presque Isle sinkhole district"},"geometry":{"type":"Polygon","coordinates":[[[-84.25,44.9],[-83.25,44.9],[-83.25,45.6],[-84.25,45.6],[-84.25,44.9]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","NAME":"Niagaran escarpment, Upper Peninsula (Garden Peninsula to St. Ignace)"},"geometry":{"type":"Polygon","coordinates":[[[-86.85,45.6],[-86.4,45.6],[-85.6,45.85],[-84.7,45.8],[-84.6,45.95],[-85.6,46.12],[-86.4,46.1],[-86.85,45.95],[-86.85,45.6]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","NAME":"St. Ignace, Mackinac Island and Drummond Island"},"geometry":{"type":"Polygon","coordinates":[[[-84.85,45.8],[-84.3,45.8],[-83.4,45.9],[-83.4,46.15],[-84.0,46.15],[-84.85,46.05],[-84.85,45.8]]]}}
+]}
