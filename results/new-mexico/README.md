@@ -1,4 +1,21 @@
-# New Mexico run: how to resume locally
+# New Mexico run
+
+**Finished 2026-12-15 02:03 UTC: all 133 jobs done.** Map:
+`new-mexico-cave-map.html` (open in a browser; private, holds candidate
+locations). 114,178 candidate cells over about 13,000 km².
+
+## Check against known caves
+
+19 OpenStreetMap cave entrances lie in the area. For 17 of them the model put
+a candidate within 15 m (Carlsbad Cavern 9 m, score 0.995; Lechuguilla 2 m,
+0.85; Fort Stanton Cave 5 m, 0.99; Parks Ranch Cave 4 m, 0.995). Candidates
+cover about 0.6% of the ground within 15 m of a random point, so this is far
+above chance. Misses: Slaughter Canyon Cave (47 m) and The Grotto (3.2 km,
+which looks like a mislocated OSM point). The model does not see the known
+caves, but 19 points is a small and well-known sample, so treat this as
+encouraging rather than proof.
+
+## Resume or re-run
 
 Cloud run started 2026-12-14 21:36 UTC on 4 workers: USGS 3DEP 1 m tiles
 (projects NM_SouthEast_2018_D19, NM_RioHondo_2014), one 10 km job per tile,
