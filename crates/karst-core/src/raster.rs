@@ -153,7 +153,10 @@ pub fn mosaic(rasters: Vec<Raster<f32>>) -> Result<Raster<f32>> {
     let mut miny = f64::INFINITY;
     let mut maxy = f64::NEG_INFINITY;
     for r in &rasters {
-        if (r.gt.cell_x - cx).abs() > 1e-9 || (r.gt.cell_y - cy).abs() > 1e-9 {
+        // Relative tolerance: some tiles carry float noise in the pixel size
+        // (2.000000068 ft against 2.0), far below a cell over a whole tile.
+        if (r.gt.cell_x - cx).abs() > 1e-6 * cx.abs() || (r.gt.cell_y - cy).abs() > 1e-6 * cy.abs()
+        {
             bail!("mosaic inputs have different cell sizes");
         }
         if r.georef.epsg != first.georef.epsg {
@@ -183,7 +186,7 @@ pub fn mosaic(rasters: Vec<Raster<f32>>) -> Result<Raster<f32>> {
     for r in &rasters {
         let c0 = (r.gt.origin_x - minx) / cx;
         let r0 = (maxy - r.gt.origin_y) / cy;
-        if (c0 - c0.round()).abs() > 1e-3 || (r0 - r0.round()).abs() > 1e-3 {
+        if (c0 - c0.round()).abs() > 0.05 || (r0 - r0.round()).abs() > 0.05 {
             bail!("mosaic inputs are not aligned to the same grid");
         }
         let (c0, r0) = (c0.round() as usize, r0.round() as usize);
