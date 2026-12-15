@@ -8,3 +8,11 @@ backwards, with the same settings: `ky_terrain.json`, `--factor 1`,
 folder, so merging is a plain copy. Job list: `tn_plateau_tail_jobs.tsv`.
 
 **Private data.** `out/` holds candidate cave locations.
+
+## Fill jobs
+
+12 tail tiles had under 60,000 scored cells because the newest 3DEP project
+covers only part of the tile. Each got a `<job>_fill` job from the largest
+other project for the same x, y and EPSG (`tn_tail_fill_jobs.tsv`), written to
+the same `out/`. Two partial tiles, `3dep_26916_x68y406` and
+`3dep_26916_x69y406`, have no other source over 50 MB.
