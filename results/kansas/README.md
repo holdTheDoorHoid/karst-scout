@@ -1,4 +1,4 @@
-# Kansas cave-entrance run (cloud, started 2026-12-15)
+# Kansas cave-entrance run (cloud, 2026-12-15, finished)
 
 Private results: these files hold candidate cave locations. Do not make this
 repository public or share these files.
@@ -48,3 +48,10 @@ done; wait
 
 Finished jobs are skipped. About 2.5 GB of memory per worker and roughly
 7 CPU-minutes per tile.
+
+## Finished (2026-12-15 09:49 UTC)
+
+All 455 jobs are done; the last ~140 were shared with a second cloud machine
+working from the end of the job list. `ks-cave-map.html` (private) shows the
+strongest 40,000 suspected openings and the heat layer. None of the 3 known
+OpenStreetMap caves in Kansas lie in the run area, so the scores are unchecked.
