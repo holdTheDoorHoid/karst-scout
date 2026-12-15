@@ -56,3 +56,13 @@ To cover more of Illinois, add a polygon (with `"KARST": "INTENSE"`) to
 karst region-plan --usgs-index il_index.csv --epsg-cache il_epsg.csv \
   --mask il_mask.geojson --buffer-m 0 -o il_jobs.tsv
 ```
+
+## Status (2026-12-15)
+
+All 163 jobs finished at 03:58 UTC; `illinois-cave-map.html` is the built map
+(133,392 candidates, top 40,000 drawn). Check against the 30 OpenStreetMap
+entrances inside the areas: 10 have a candidate within 30 m and 17 within
+100 m. For those 10, the nearest candidate's rank among all candidates is
+0.9%, 3.1%, 14%, 19%, 32%, 38%, 67%, 93%, 99% and 100%: two rank very high,
+but overall the Kentucky terrain model does not separate Illinois caves well
+from other candidates. Treat the ranking as weak here.
