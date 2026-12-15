@@ -1,1 +1,1 @@
-08:04Z tail half (mo_jobs.tsv lines 781-1098, run by the NM/AZ/WA thread): 2 of 318 jobs done
+08:19Z tail half (mo_jobs.tsv lines 781-1098, run by the NM/AZ/WA thread): 13 of 318 jobs done
