@@ -389,7 +389,12 @@ pub fn run(
         // Another machine may share the output folder (or its done markers are
         // copied in while this runs): skip jobs finished since we started.
         if p.out.join(format!("{}.done.json", job.id)).exists() {
-            eprintln!("[{}/{}] {}: already done, skipped", k + 1, todo.len(), job.id);
+            eprintln!(
+                "[{}/{}] {}: already done, skipped",
+                k + 1,
+                todo.len(),
+                job.id
+            );
             continue;
         }
         let t0 = Instant::now();
