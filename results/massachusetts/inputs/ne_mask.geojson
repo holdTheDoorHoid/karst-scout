@@ -1,0 +1,6 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"KARST":"INTENSE","STATE":"vermont","NAME":"Vermont Valley marble belt (Bennington-Manchester-Rutland-Brandon)"},"geometry":{"type":"Polygon","coordinates":[[[-73.28,42.73],[-73.12,42.73],[-72.98,43.3],[-72.95,43.9],[-73.12,43.95],[-73.15,43.3],[-73.28,42.73]]]}},
+{"type":"Feature","properties":{"KARST":"PRONE","STATE":"vermont","NAME":"Champlain Valley carbonates"},"geometry":{"type":"Polygon","coordinates":[[[-73.45,43.6],[-73.2,43.6],[-73.05,44.4],[-73.05,45.01],[-73.35,45.01],[-73.4,44.4],[-73.45,43.6]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","STATE":"massachusetts","NAME":"Berkshire Valley Stockbridge marble"},"geometry":{"type":"Polygon","coordinates":[[[-73.5,42.04],[-73.25,42.04],[-73.1,42.4],[-73.08,42.75],[-73.3,42.75],[-73.35,42.4],[-73.5,42.04]]]}},
+{"type":"Feature","properties":{"KARST":"INTENSE","STATE":"connecticut","NAME":"Northwest Connecticut marble valleys (Canaan, Salisbury, Kent, New Milford)"},"geometry":{"type":"Polygon","coordinates":[[[-73.52,41.55],[-73.3,41.55],[-73.22,41.8],[-73.22,42.05],[-73.5,42.05],[-73.52,41.55]]]}}
+]}

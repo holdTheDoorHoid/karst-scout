@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"KARST": "PRONE", "name": "SE Minnesota karst counties"}, "geometry": {"type": "Polygon", "coordinates": [[[-93.05, 43.5], [-93.05, 44.2], [-92.8, 44.6], [-92.3, 44.6], [-91.85, 44.3], [-91.4, 43.98], [-91.22, 43.5], [-93.05, 43.5]]]}}]}

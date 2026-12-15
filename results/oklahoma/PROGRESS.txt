@@ -1,0 +1,5 @@
+2026-12-15T10:15:48Z complete: 492 of 492 jobs done
+
+Open oklahoma-cave-map.html in a browser (download it; it is self-contained).
+
+Known-cave check: only 1 of the 7 OpenStreetMap caves in Oklahoma lies in the scored area (near Quartz Mountain); the nearest candidate is 140 m away and ranks in the top 69%. There is not enough public data to validate Oklahoma.
