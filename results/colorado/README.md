@@ -59,3 +59,14 @@ Finished jobs are skipped, so this only does the rest; run it again to retry job
 that failed on network errors. About 2.5 GB of memory per worker. Change `4`
 (and the shard list) to your core count to use more workers.
 
+
+## Finished run (2026-12-15 08:44 UTC)
+
+All 139 jobs finished: 98,810 suspected openings. `co-cave-map.html` is the heat
+map with candidates and known entrances.
+
+Only 3 OpenStreetMap entrances fall inside the four areas, so the check is thin:
+Rifle Caverns has a candidate 11 m away (score 0.81, top 3% of candidates);
+Fairy Cave (Glenwood Caverns) and Kings Row Cave are about 200 to 230 m from the
+nearest candidate. Treat the scores as a ranking to look through, not as a tested
+predictor, until more known caves are available for Colorado.
