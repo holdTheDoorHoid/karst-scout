@@ -1,3 +1,3 @@
 # Maryland progress
 
-00:52 UTC: 20 of 67 jobs done, 16589 suspected openings so far.
+01:06 UTC: 35 of 67 jobs done, 25576 suspected openings so far.
