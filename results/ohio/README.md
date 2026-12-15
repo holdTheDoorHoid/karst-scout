@@ -1,7 +1,7 @@
 # Ohio cave-finder run (private: candidate cave locations)
 
-Started in the cloud on 2026-12-14 at 21:35 UTC; finished tiles are pushed here
-(`oh_out/`) about every 15 minutes while the cloud run lasts.
+Run finished in the cloud on 2026-12-15 at 05:48 UTC: all 372 jobs are in `oh_out/`,
+and `ohio-cave-map.html` is the private map (open it in a browser).
 
 ## What was run
 
