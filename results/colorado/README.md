@@ -70,3 +70,11 @@ Rifle Caverns has a candidate 11 m away (score 0.81, top 3% of candidates);
 Fairy Cave (Glenwood Caverns) and Kings Row Cave are about 200 to 230 m from the
 nearest candidate. Treat the scores as a ranking to look through, not as a tested
 predictor, until more known caves are available for Colorado.
+
+## Gap fill (2026-12-15 16:25 UTC)
+
+32 of 33 tiles where the newest survey covered only part of the tile were rerun
+from an older, fuller survey (job ids ending `_fill`, list in
+`inputs/co_fill_jobs.tsv`). The map above includes them. `3dep_26913_x33y436_fill`
+failed: that GeoTIFF uses LZW with horizontal differencing on float32, which the
+reader does not support yet, so that tile keeps only its partial original result.
