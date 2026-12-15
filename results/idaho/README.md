@@ -1,7 +1,7 @@
 # Idaho cave-entrance run
 
-Started in the cloud on 2026-12-15 (about 04:58 UTC). Results are committed here
-about every 15 minutes while it runs.
+Run in the cloud on 2026-12-15 from about 04:58 to 07:46 UTC. All 153 jobs are
+done and `id-cave-map.html` is the full map (private: open it locally).
 
 **Private data.** The `out/` files and `inputs/id_caves.geojson` hold cave and
 candidate cave locations. This repository is private; do not make it public or
@@ -59,3 +59,10 @@ done; wait
 
 Finished jobs are skipped, so this only does the rest. About 2.5 GB of memory
 per worker and roughly 5 CPU-minutes per 10 km tile.
+
+## Result summary
+
+* 153 of 153 jobs done, 123,277 suspected openings (the map shows the strongest 40,000).
+* Quick check: 10 of the 76 OpenStreetMap cave entrances lie inside the scored
+  area. 6 of them have a suspected opening within 100 m, ranked in the top
+  1%, 4%, 7% (three) and 29%. A rough sanity check on few caves, not a validation.
