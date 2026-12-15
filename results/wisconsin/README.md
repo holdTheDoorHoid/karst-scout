@@ -1,9 +1,8 @@
 # Wisconsin cave-entrance run
 
 Run in the cloud from 2026-12-14 21:37 UTC to 2026-12-15 08:11 UTC; all 516 jobs
-finished. Results were committed here
-about every 15 minutes while it runs; the cloud run stops when the cloud credit
-ends (about 22:20 UTC), so most jobs are left for a local resume.
+finished. Results were committed here about every 15 minutes during the run.
+The resume steps below are only needed to rerun with a new mask or model.
 
 **Private data.** The `out/` files and `inputs/wi_caves.geojson` hold cave and
 candidate cave locations. This repository is private; do not make it public or
