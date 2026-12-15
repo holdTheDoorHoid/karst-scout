@@ -8,6 +8,9 @@ Part of the Tennessee run, split three ways on 2026-12-15 to finish faster:
   `results/tennessee/east/`.
 * `3dep_26916` jobs with x >= 66 (Cumberland Plateau and escarpment, 221
   tiles): this folder. The job list is `tn_plateau_jobs.tsv`, run east to west.
+  Lines 1-150 run here; lines 151-221 (the western tail) were taken by the
+  West Virginia thread on 2026-12-15 10:10 UTC, pushed to the same layout on
+  branch `claude/tn-plateau-tail`.
 
 Same settings as the rest of Tennessee: `tn_jobs.tsv` from
 `karst-run-inputs.tar.gz` (project files, build/handover/), Kentucky
