@@ -1,6 +1,6 @@
 # Oklahoma run: how to resume locally
 
-Cloud run started 2026-12-15 00:15 UTC on 4 workers, USGS 3DEP 1 m, scored at
+Cloud run started 2026-12-15 00:08 UTC on 4 workers, USGS 3DEP 1 m, scored at
 full resolution with the terrain-only entrance model (`ky_terrain.json`, as
 used for Tennessee and Texas). This folder is updated about every 15 minutes;
 `PROGRESS.txt` says how far it got.
