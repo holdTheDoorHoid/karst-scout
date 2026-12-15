@@ -1,7 +1,7 @@
 # Michigan cave-entrance run
 
-Started in the cloud on 2026-12-15 at about 06:49 UTC, after the New York run
-finished. Results are committed here about every 15 minutes while it runs.
+Run in the cloud on 2026-12-15 from about 06:49 to 10:08 UTC. **Complete: all
+209 jobs are done**, and `mi-cave-map.html` covers the whole run.
 
 **Private data.** The `out/` files hold candidate cave locations. This
 repository is private; do not make it public or share these files.
@@ -35,7 +35,7 @@ repository is private; do not make it public or share these files.
   depression share) for the heat map.
 * `out/<job>.done.json`: job statistics; a job with this file is finished.
 * `PROGRESS.md`: jobs done at the last commit.
-* `mi-cave-map.html`: private single-file map (added when the run ends).
+* `mi-cave-map.html`: private single-file map of all 209 tiles, with the 5 OSM caves as known points.
 
 ## Resume on your own computer
 
