@@ -1,7 +1,7 @@
 # Minnesota cave-entrance run
 
-Started in the cloud on 2026-12-15 (about 01:50 UTC). Results are committed here
-about every 15 minutes while it runs.
+Run in the cloud on 2026-12-15 from about 01:50 to 04:50 UTC. All 161 jobs are
+done and `mn-cave-map.html` is the full map (private: open it locally).
 
 **Private data.** The `out/` files and `inputs/mn_caves.geojson` hold cave and
 candidate cave locations. This repository is private; do not make it public or
@@ -57,3 +57,11 @@ done; wait
 
 Finished jobs are skipped, so this only does the rest. About 2.5 GB of memory
 per worker and roughly 5 CPU-minutes per 10 km tile.
+
+## Result summary
+
+* 161 of 161 jobs done, 136,393 suspected openings (the map shows the strongest 40,000).
+* Known-cave check: only 2 of the 4 OpenStreetMap cave entrances lie in the
+  scored area, and neither has a suspected opening within 100 m. That is far
+  too few to judge the model; check against the Minnesota DNR Karst Feature
+  Inventory locally.
