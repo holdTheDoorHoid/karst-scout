@@ -3,7 +3,7 @@
 # build the private map. Safe to stop (Ctrl-C) and start again: finished jobs
 # are skipped. See docs/RUN_LOCAL.md.
 #
-# Usage: scripts/run_region.sh [ky|tn|ar|nv|map|all]   (default: all; ar runs only when asked)
+# Usage: scripts/run_region.sh [ky|tn|ar|nv|wy|map|all]   (default: all; ar runs only when asked)
 # Environment:
 #   RUN_DIR   folder holding the unpacked run inputs (default: ./run)
 #   WORKERS   parallel workers (default: number of CPU cores)
@@ -63,6 +63,12 @@ if [ "$STEP" = nv ]; then
   # Eastern Nevada carbonate ranges: USGS 3DEP 1 m, terrain-only Kentucky
   # model, full resolution, nearest known caves first. See docs/NEVADA.md.
   run_jobs nv_jobs.tsv nv_out --model ky_terrain.json --openings nv_caves.geojson --factor 1
+fi
+
+if [ "$STEP" = wy ]; then
+  # Wyoming, second half (Laramie Range and Casper Mountain, lines 363-505 of
+  # the Wyoming job list, run last line first). See results/wyoming/README.md.
+  run_jobs wy_jobs.tsv wy_out --model ky_terrain.json --openings wy_caves.geojson --factor 1
 fi
 
 if [ "$STEP" = map ] || [ "$STEP" = all ]; then
