@@ -3,6 +3,7 @@
 mod entrances;
 mod fetch;
 mod maphtml;
+mod nationalmap;
 mod region;
 mod regionmap;
 mod usgs3dep;
@@ -69,6 +70,54 @@ enum Cmd {
     /// Single-file HTML map of region runs: heat of best chances, strongest
     /// suspected openings and known openings (keep it private).
     RegionMap(RegionMapArgs),
+    /// Static web site of every region run on one map: tiled heat, suspected
+    /// openings, best picks and known openings, optionally password-encrypted.
+    NationalMap(NationalMapArgs),
+}
+
+#[derive(Args)]
+struct NationalMapArgs {
+    /// A state's result folders, as LABEL=DIR[,DIR...] (searched recursively). Repeatable.
+    #[arg(long, required = true)]
+    run: Vec<String>,
+    /// Heat images from a `region-map` HTML for a state without `.cells.bin`
+    /// grids, as LABEL=FILE. Repeatable.
+    #[arg(long)]
+    heat_html: Vec<String>,
+    /// Known openings (WGS84 GeoJSON points). Repeatable.
+    #[arg(long)]
+    known: Vec<PathBuf>,
+    /// JSON object: label -> {name, kind, note}.
+    #[arg(long)]
+    meta: Option<PathBuf>,
+    #[arg(long, default_value_t = 10)]
+    heat_zoom: u32,
+    #[arg(long, default_value_t = 4)]
+    min_zoom: u32,
+    #[arg(long, default_value_t = 0.5)]
+    hot_score: f32,
+    #[arg(long, value_enum, default_value_t = regionmap::HeatMode::Depressions)]
+    heat: regionmap::HeatMode,
+    #[arg(long, default_value_t = 4)]
+    smooth_px: u32,
+    /// Keep suspected openings in this top share of their state.
+    #[arg(long, default_value_t = 0.5)]
+    keep_top: f64,
+    /// Best picks per state (far from known openings).
+    #[arg(long, default_value_t = 150)]
+    top_per_state: usize,
+    #[arg(long, default_value_t = 300.0)]
+    top_min_known_m: f64,
+    /// Best picks of one state are at least about this far apart (metres).
+    #[arg(long, default_value_t = 3000.0)]
+    top_spacing_m: f64,
+    #[arg(long, default_value = "karst-scout cave map")]
+    title: String,
+    /// Encrypt the data with the password in this environment variable.
+    #[arg(long)]
+    password_env: Option<String>,
+    #[arg(short, long)]
+    out: PathBuf,
 }
 
 #[derive(Args)]
@@ -598,6 +647,50 @@ fn main() -> Result<()> {
                 smooth_px: a.smooth_px,
             };
             regionmap::write(&runs, &a.known, &p, &a.out)
+        }
+        Cmd::NationalMap(a) => {
+            let mut html: std::collections::HashMap<String, PathBuf> = a
+                .heat_html
+                .iter()
+                .filter_map(|s| {
+                    s.split_once('=')
+                        .map(|(l, f)| (l.to_string(), PathBuf::from(f)))
+                })
+                .collect();
+            let runs = a
+                .run
+                .iter()
+                .map(|r| {
+                    let (l, d) = r.split_once('=').context("--run wants LABEL=DIR")?;
+                    Ok(nationalmap::StateRun {
+                        label: l.to_string(),
+                        dirs: d.split(',').map(PathBuf::from).collect(),
+                        heat_html: html.remove(l),
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let meta = match &a.meta {
+                Some(m) => serde_json::from_slice(&std::fs::read(m)?)?,
+                None => serde_json::json!({}),
+            };
+            let password = match &a.password_env {
+                Some(v) => Some(std::env::var(v).with_context(|| format!("{v} is not set"))?),
+                None => None,
+            };
+            let p = nationalmap::Params {
+                heat_zoom: a.heat_zoom,
+                min_zoom: a.min_zoom,
+                hot_score: a.hot_score,
+                smooth_px: a.smooth_px,
+                heat: a.heat,
+                keep_top: a.keep_top,
+                top_per_state: a.top_per_state,
+                top_min_known_m: a.top_min_known_m,
+                top_spacing_m: a.top_spacing_m,
+                title: a.title.clone(),
+                password,
+            };
+            nationalmap::build(&runs, &a.known, &meta, &p, &a.out)
         }
         Cmd::MapHtml(a) => {
             let k: Vec<&Path> = a.known.iter().map(|p| p.as_path()).collect();

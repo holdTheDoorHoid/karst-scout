@@ -140,7 +140,7 @@ fn heat_pixels(dir: &Path, zoom: u32, hot: f32) -> Result<HashMap<(u32, u32), Px
 
 /// Colour ramp for a percentile in [0, 1]: pale yellow to dark red, more
 /// opaque as it rises; the lower half is nearly transparent.
-fn ramp(p: f64) -> [u8; 4] {
+pub fn ramp(p: f64) -> [u8; 4] {
     let stops: [(f64, [f64; 4]); 5] = [
         (0.0, [255.0, 255.0, 204.0, 0.0]),
         (0.5, [255.0, 237.0, 160.0, 40.0]),
@@ -180,7 +180,7 @@ fn base64(data: &[u8]) -> String {
     s
 }
 
-fn png_rgba(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>> {
+pub fn png_rgba(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     {
         let mut enc = png::Encoder::new(&mut out, w, h);
@@ -194,7 +194,7 @@ fn png_rgba(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Percentile rank (0-1) of each value among `values`, ties sharing the mean rank.
-fn percentiles(values: &[f64]) -> Vec<f64> {
+pub fn percentiles(values: &[f64]) -> Vec<f64> {
     let mut idx: Vec<usize> = (0..values.len()).collect();
     idx.sort_by(|a, b| values[*a].total_cmp(&values[*b]));
     let mut out = vec![0.0; values.len()];
