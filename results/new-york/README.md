@@ -60,3 +60,12 @@ done; wait
 Finished jobs are skipped, so this only does the rest. About 2.5 GB of memory
 per worker and about 6 CPU-minutes per 10 km tile (about 40 CPU-hours for all
 375).
+
+## Gap fill (2026-12-15)
+
+Tiles that scored under 60,000 30 m cells (the newest 3DEP project covered only
+part of the tile) were rerun with the largest other same-zone 3DEP 1 m project
+for that tile (over 50 MB): 107 fill jobs, `inputs/ny_fill_jobs.tsv`, written
+into `out/` as `<job>_fill.*`. `ny-cave-map.html` was rebuilt with them.
+Overlapping cells are harmless for the map. To resume: run `region-run` with
+`--jobs ny_fill_jobs.tsv` and the same settings as above.
