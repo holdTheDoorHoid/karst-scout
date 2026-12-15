@@ -1,3 +1,3 @@
 # Tennessee east progress
 
-12:12 UTC: 230 of 251 jobs done, 167461 suspected openings so far.
+12:24 UTC: 238 of 251 jobs done, 174970 suspected openings so far.
