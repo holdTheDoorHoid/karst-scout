@@ -1,7 +1,7 @@
 # Pennsylvania cave-entrance run
 
-Started in the cloud on 2026-12-14 (about 20:57 UTC). Results are committed here
-about every 15 minutes while it runs.
+Started in the cloud on 2026-12-14 (about 20:57 UTC). Finished on 2026-12-15 at about 00:30 UTC: all 150 jobs are done and
+`pa-cave-map.html` is the full map (private: open it locally).
 
 **Private data.** The `out/` files and `inputs/pa_caves.geojson` hold cave and
 candidate cave locations. This repository is private; do not make it public or
@@ -59,3 +59,11 @@ done; wait
 
 Finished jobs are skipped, so this only does the rest. About 2.5 GB of memory
 per worker and roughly 6 CPU-minutes per 10 km tile.
+
+## Result summary
+
+* 150 of 150 jobs done, 124,291 suspected openings (the map shows the strongest 40,000).
+* Quick check against 34 known OpenStreetMap cave entrances inside the run's
+  bounding box (some lie outside the mask, so this over-counts coverage): 11
+  have a suspected opening within 100 m, and 5 of those rank in the top 2% of
+  all suspected openings. This is a rough sanity check, not a validation.
