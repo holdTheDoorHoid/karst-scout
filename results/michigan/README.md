@@ -68,3 +68,7 @@ candidate is 16 m from Cave of the Woods, 86 m from Skull Cave and 229 m from
 Eagle Point Cave (125,278 candidates in all). The 2 Grand Island entrances lie
 outside the karst mask and were not scored. Three points is far too few to
 measure accuracy; it only shows the candidates land in the right places.
+
+## Gap fill
+
+23 tiles were only partly covered by their newest 3DEP project, so they were rerun from the largest other project as `<job>_fill` (`mi_fill_jobs.tsv`, run by the Florida thread on 2026-12-15) and the map was rebuilt.
