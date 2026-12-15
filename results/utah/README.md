@@ -56,3 +56,16 @@ done; wait
 Finished jobs are skipped, so this only does the rest; run it again to retry jobs
 that failed on network errors. About 2.5 GB of memory per worker. Change `4`
 (and the shard list) to your core count to use more workers.
+
+## Finished run (2026-12-15 05:43 UTC)
+
+All 183 jobs finished: 114,372 suspected openings. `ut-cave-map.html` is the
+heat map with candidates and known entrances.
+
+Quick check against the 12 OpenStreetMap entrances inside the four areas: 4 have
+a candidate within 100 m and 7 within 300 m. The Logan Canyon caves score well
+(Ricks Spring Cave 0.82, top 3% of candidates; Logan Cave top 7%; Providence
+Cave top 8%). Timpanogos Cave's exit is 214 m from the nearest candidate (steep
+canyon wall). Mammoth Cave on the Markagunt is a lava tube, so a karst model
+is not expected to find it. With candidates covering roughly a fifth of the
+ground within 100 m, this is a modest signal, not a strong one.
