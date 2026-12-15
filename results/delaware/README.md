@@ -55,3 +55,10 @@ Finished jobs are skipped, so this only does the rest; run it again to retry job
 that failed on network errors. About 2.5 GB of memory per worker. Change `4`
 (and the shard list) to your core count to use more workers.
 
+
+## Finished run (2026-12-15 13:28 UTC)
+
+All 11 jobs finished. `de-cave-map.html` is the heat map with candidates. There
+are no known cave entrances in Delaware to check against, so the scores are only a
+ranking; candidates outside the Hockessin/Pleasant Hill marble are unlikely to be
+karst.

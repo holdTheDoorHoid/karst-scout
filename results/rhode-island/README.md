@@ -55,3 +55,11 @@ Finished jobs are skipped, so this only does the rest; run it again to retry job
 that failed on network errors. About 2.5 GB of memory per worker. Change `4`
 (and the shard list) to your core count to use more workers.
 
+
+## Finished run (2026-12-15 14:30 UTC)
+
+All 51 jobs finished: 29,590 candidates (2,232 in the Lincoln/Smithfield marble
+box). `ri-cave-map.html` is the heat map. The one OpenStreetMap entrance, Bear
+Cave near Hopkinton (a granite boulder cave, not karst), is 5.8 km from the nearest
+candidate, so there is nothing to validate against here. Outside the marble,
+candidates are mostly glacial kettles, quarries and boulder piles.
