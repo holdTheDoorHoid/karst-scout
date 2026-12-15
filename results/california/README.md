@@ -38,3 +38,5 @@ RUN_DIR=$PWD/run scripts/run_region.sh map         # adds California to run/cave
 
 About 2.5 GB memory per worker and ~6 CPU-minutes per tile; the whole mask is
 roughly 22 CPU-hours. Keep the map private.
+
+Gap fill (2026-12-15): partial-coverage tiles were rerun from a second 3DEP project as `<job>_fill` (Ohio 33, California 41) and the map was rebuilt with them.

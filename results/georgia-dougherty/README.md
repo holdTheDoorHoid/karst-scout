@@ -1,4 +1,4 @@
-# SW Georgia, Dougherty Plain (USGS 3DEP 1 m, 2026-12-15)
+# SW Georgia, Dougherty Plain (USGS 3DEP 1 m, 2026-12-15): complete, 297 of 297 jobs
 
 Private results: `ga_out/` holds candidate cave locations. Keep this repository private.
 
@@ -8,7 +8,7 @@ Private results: `ga_out/` holds candidate cave locations. Keep this repository 
   Georgia.
 * Tiles: `ga_index.csv` lists all `GA_*` 3DEP 1 m projects; `ga_jobs.tsv` has
   297 jobs (one 10 km tile each, newest project wins, mostly
-  `GA_Central_2019_B19`), ordered nearest-first from Albany. Lines 1-148 run here; lines 149-297 by the Florida/Kansas thread (branch claude/project-thread-o9xpgl). The full list is `ga_jobs_full.tsv`.
+  `GA_Central_2019_B19`), ordered nearest-first from Albany. Lines 1-124 run here, 125-148 by the Ohio/California/NJ thread (branch claude/project-thread-eojxh2); lines 149-297 by the Florida/Kansas thread (branch claude/project-thread-o9xpgl). The full list is `ga_jobs_full.tsv`.
 * Model: `ky_terrain.json` at `--factor 1`, as for Tennessee and Virginia.
   Known openings: OpenStreetMap cave entrances via Overture (only 1 in the box).
 * Map: project files `build/maps/georgia-dougherty-cave-map.html` (private).

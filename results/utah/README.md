@@ -69,3 +69,9 @@ Cave top 8%). Timpanogos Cave's exit is 214 m from the nearest candidate (steep
 canyon wall). Mammoth Cave on the Markagunt is a lava tube, so a karst model
 is not expected to find it. With candidates covering roughly a fifth of the
 ground within 100 m, this is a modest signal, not a strong one.
+
+## Gap fill (2026-12-15 15:30 UTC)
+
+53 tiles where the newest survey covered only part of the tile were rerun from an
+older survey that covers all of it (job ids ending `_fill`, list in
+`inputs/ut_fill_jobs.tsv`). The map above includes them.
