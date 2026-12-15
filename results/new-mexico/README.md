@@ -15,6 +15,11 @@ which looks like a mislocated OSM point). The model does not see the known
 caves, but 19 points is a small and well-known sample, so treat this as
 encouraging rather than proof.
 
+**Gap-fill (2026-12-15):** 9 partly covered tiles around Fort Stanton and the
+upper Rio Hondo were rerun from NM_RioHondo_2014 (`jobs/*_fill.*`, list in
+`build/handover/gap-fill/nm_fill_jobs.tsv`). The map was rebuilt: 122,752
+candidates, known-cave results unchanged.
+
 ## Resume or re-run
 
 Cloud run started 2026-12-14 21:36 UTC on 4 workers: USGS 3DEP 1 m tiles
