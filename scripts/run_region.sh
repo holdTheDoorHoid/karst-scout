@@ -3,7 +3,7 @@
 # build the private map. Safe to stop (Ctrl-C) and start again: finished jobs
 # are skipped. See docs/RUN_LOCAL.md.
 #
-# Usage: scripts/run_region.sh [ky|tn|al|map|all]   (default: all; al is not in all)
+# Usage: scripts/run_region.sh [ky|tn|al|or|map|all]   (default: all; al and or are not in all)
 # Environment:
 #   RUN_DIR   folder holding the unpacked run inputs (default: ./run)
 #   WORKERS   parallel workers (default: number of CPU cores)
@@ -59,13 +59,21 @@ if [ "$STEP" = al ]; then
   run_jobs al_jobs.tsv al_out --model ky_terrain.json --openings al_caves.geojson --factor 1
 fi
 
+if [ "$STEP" = or ]; then
+  # Oregon: USGS 3DEP 1 m in four boxes (Oregon Caves marble; Bend/Newberry,
+  # Fort Rock/Christmas Valley and Klamath lava-tube country). Lava tubes are
+  # not karst: the Kentucky terrain model is untested there.
+  run_jobs or_jobs.tsv or_out --model ky_terrain.json --openings or_caves.geojson --factor 1
+fi
+
 if [ "$STEP" = map ] || [ "$STEP" = all ]; then
   runs=()
   [ -d ky_out ] && runs+=(--run ky_out=Kentucky)
   [ -d tn_out ] && runs+=(--run tn_out=Tennessee)
   [ -d al_out ] && runs+=(--run al_out=Alabama)
+  [ -d or_out ] && runs+=(--run or_out=Oregon)
   known=()
-  for k in openings.geojson tn_caves.geojson al_caves.geojson; do
+  for k in openings.geojson tn_caves.geojson al_caves.geojson or_caves.geojson; do
     [ -f "$k" ] && known+=(--known "$k")
   done
   "$BIN" region-map "${runs[@]}" "${known[@]}" \
