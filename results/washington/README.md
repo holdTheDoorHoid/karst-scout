@@ -1,4 +1,20 @@
-# Washington run: how to resume locally
+# Washington run
+
+**Finished 2026-12-15 07:58 UTC: all 59 jobs done.** Map:
+`washington-cave-map.html` (open in a browser; private, holds candidate
+locations). 46,849 candidate cells over about 4,700 km² of LiDAR.
+
+## Check against known caves
+
+23 of the 68 OpenStreetMap cave entrances fall on covered tiles. 7 have a
+candidate within 15 m, where chance would give under 1%: both Ape Cave
+entrances (6 m and 10 m), Guler Ice Cave (15 m) and four unnamed Trout Lake
+tube openings. Gardner Cave (limestone) is 155 m from the nearest candidate.
+The Cheese, Butter and Christmas Tree caves near Trout Lake are 1.3 to 2.1 km
+from any candidate, which points to a gap in coverage or in candidate
+selection there rather than a scoring miss; worth a look.
+
+## Resume or re-run
 
 Cloud run started 2026-12-15 on 4 workers: USGS 3DEP 1 m tiles, one 10 km job
 per tile, scored at full resolution with the terrain-only entrance model
