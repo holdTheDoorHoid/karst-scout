@@ -1,4 +1,20 @@
-# Hawaii run: how to resume locally
+# Hawaii run
+
+**Finished 2026-12-15 15:45 UTC: all 246 jobs done** (lines 1-134 by the
+NM/AZ/WA thread, lines 135-246 by the Kentucky/Tennessee thread, same settings).
+Map: `hawaii-cave-map.html` (open in a browser; private, holds candidate
+locations). 168,023 candidate cells over about 16,700 km² of LiDAR.
+
+## Check against known caves
+
+21 of the 25 OpenStreetMap cave entrances fall near covered tiles. 5 have a
+candidate within 15 m (Gulch Cave 6 m, Waiū o Hina Lava Tube 8 m, Emesine Cave
+10 m, an unnamed lava tube 11 m, Delissea Cave 15 m), where chance would give
+under 1%; 10 are within 100 m. Six points, including Hana Lava Tube, are 4.5
+to 5.7 km from any candidate, which looks like gaps in 1 m coverage rather
+than scoring misses. Weaker than Washington, but well above chance.
+
+## Resume or re-run
 
 Cloud run started 2026-12-15 ~12:35 UTC on 4 workers: USGS 3DEP 1 m tiles, one
 10 km job per tile, scored at full resolution with the terrain-only entrance
