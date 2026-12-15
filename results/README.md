@@ -9,4 +9,7 @@ share these files. The 30 m score grids (`*.cells.bin`) are too large for git
 and are in the project files (`build/handover/`).
 
 Michael asked on 2026-12-14 for findings to be pushed to GitHub as they
-complete; they live on this branch, not on `main`.
+complete. On 2026-12-15 the finished state runs were merged into `main`; each
+`results/<state>/` folder has its own README with the mask, job list and
+resume steps. States still running (and the newest additions) keep arriving
+on their threads' branches and are merged as they finish.
