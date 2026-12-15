@@ -3,7 +3,7 @@
 # build the private map. Safe to stop (Ctrl-C) and start again: finished jobs
 # are skipped. See docs/RUN_LOCAL.md.
 #
-# Usage: scripts/run_region.sh [ky|tn|ar|map|all]   (default: all; ar runs only when asked)
+# Usage: scripts/run_region.sh [ky|tn|ar|nv|map|all]   (default: all; ar runs only when asked)
 # Environment:
 #   RUN_DIR   folder holding the unpacked run inputs (default: ./run)
 #   WORKERS   parallel workers (default: number of CPU cores)
@@ -59,10 +59,17 @@ if [ "$STEP" = ar ]; then
   run_jobs ar_jobs.tsv ar_out --model ky_terrain.json --openings ar_caves.geojson --factor 1
 fi
 
+if [ "$STEP" = nv ]; then
+  # Eastern Nevada carbonate ranges: USGS 3DEP 1 m, terrain-only Kentucky
+  # model, full resolution, nearest known caves first. See docs/NEVADA.md.
+  run_jobs nv_jobs.tsv nv_out --model ky_terrain.json --openings nv_caves.geojson --factor 1
+fi
+
 if [ "$STEP" = map ] || [ "$STEP" = all ]; then
   runs=(--run ky_out=Kentucky)
   [ -d tn_out ] && runs+=(--run tn_out=Tennessee)
   [ -d ar_out ] && runs+=(--run ar_out=Arkansas)
+  [ -d nv_out ] && runs+=(--run nv_out=Nevada)
   "$BIN" region-map "${runs[@]}" --known openings.geojson --known tn_caves.geojson \
     --title "Kentucky and Tennessee cave map" -o cave-map.html
   echo "Map written to $RUN_DIR/cave-map.html (private: it holds candidate cave locations)."
